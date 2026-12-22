@@ -1,5 +1,5 @@
 {
-const VERSAO='piloto 0.1 (22/12/2026)';
+const VERSAO='piloto 0.2 (22/12/2026)';
 const CAD='cadastro@coopercolo.com.br';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -60,6 +60,7 @@ document.addEventListener('input',e=>{
 document.addEventListener('change',e=>{const k=e.target.dataset?.k;if(k)put(k,e.target.type==='checkbox'?e.target.checked:e.target.value)});
 document.querySelectorAll('[data-seg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S[g.dataset.seg]=b.dataset.v;fill()}));
 function crmCheck(typed){
+  if(Nuvem.sessao){$('crm-hint').textContent='Preenchido pelo seu login.';return}
   const k=crmKey(S.med.crm),nm=MED[k];
   $('crm-hint').textContent=!k?'Digite o CRM e o nome aparece sozinho. Fica guardado neste celular para os próximos relatórios.':nm?'CRM encontrado na lista de cooperados.':(k.length>=4?'CRM não encontrado na lista: escreva seu nome.':'');
   if(typed&&nm&&S.med.nome!==nm){S.med.nome=nm;$('med-nome').value=nm}
@@ -298,6 +299,40 @@ async function montaArquivos(r){
 function baixar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const corpo=r=>{const pos=!!r.realizada;
   return `Prezados,\n\n${pos?'Segue em anexo o relatório da cirurgia realizada':'Segue em anexo o relatório médico com a solicitação de autorização'} do(a) paciente ${r.paciente?.nome||''}, convênio ${r.convenio||''}, ${r.hospital||''}.\n\nProtocolo ${r.protocolo}.\n\n${r.medico?.nome||''} – CRM ${r.medico?.crm||''}`};
+/* ---------- registro central (com login) ---------- */
+const meuCrm=r=>Nuvem.sessao&&crmKey(r.medico?.crm)===Nuvem.sessao.crm;
+const gravando=new Set();
+async function gravarNuvem(r,st){
+  if(!meuCrm(r)||gravando.has(r.protocolo))return;
+  gravando.add(r.protocolo);
+  const x=DB.envios.find(y=>y.r.protocolo===r.protocolo),v=r.realizada?.registradoEm||r.criadoEm;
+  const nota=o=>{if(x){x.r.nuvem=o;save()}};
+  nota({pend:true,v});if(st)st.textContent='Gravando no sistema da cooperativa…';
+  try{
+    const an=anexosMem[r.protocolo]||[],pdfs=(await montaArquivos(r)).slice(0,an.length?-an.length:undefined);
+    await Nuvem.gravar(JSON.parse(JSON.stringify(r)),pdfs,an);
+    if(!x||(x.r.realizada?.registradoEm||x.r.criadoEm)===v)nota({em:new Date().toISOString(),v});
+    if(st)st.textContent='Gravado no sistema da cooperativa.';
+  }catch(e){if(st)st.textContent='Ainda não gravado no sistema da cooperativa: '+(e?.message||e)+'. O relatório está guardado neste celular; tente de novo em “Meus envios”.'}
+  finally{gravando.delete(r.protocolo);if(cur==='meus')renderMeus();renderConta()}
+}
+async function gravarPendentes(){for(const x of [...DB.envios])if(x.r.nuvem?.pend&&meuCrm(x.r))await gravarNuvem(x.r,null)}
+function renderConta(){
+  const u=Nuvem.sessao;$('conta-in').hidden=!!u;$('conta-ok').hidden=!u;
+  if(u)$('conta-nome').textContent=u.nome+' · CRM '+u.crm;
+  for(const i of ['med-crm','med-nome'])$(i).readOnly=!!u;
+  document.querySelectorAll('[data-com]').forEach(e=>e.hidden=!u);document.querySelectorAll('[data-sem]').forEach(e=>e.hidden=!!u);
+}
+function usaLogin(){const u=Nuvem.sessao;if(u){S.med={nome:u.nome,crm:u.crm};fill()}renderConta();crmCheck()}
+$('conta-abrir').onclick=()=>{$('conta-f').hidden=!$('conta-f').hidden;if(!$('conta-f').hidden)$('conta-email').focus()};
+$('conta-f').addEventListener('submit',async e=>{
+  e.preventDefault();const b=$('conta-go'),m=$('conta-msg');b.disabled=true;m.textContent='Entrando…';
+  try{await Nuvem.entrar($('conta-email').value,$('conta-senha').value);$('conta-senha').value='';$('conta-f').hidden=true;m.textContent='';usaLogin();renderMeus();gravarPendentes()}
+  catch(err){m.textContent=err?.message||String(err)}finally{b.disabled=false}
+});
+$('conta-sair').onclick=async()=>{await Nuvem.sair();renderConta();crmCheck();renderMeus()};
+addEventListener('online',()=>gravarPendentes());
+
 async function enviar(r,st){
   st.textContent='Gerando os PDFs…';
   const arqs=await montaArquivos(r),texto=corpo(r);
@@ -367,7 +402,7 @@ $('f').addEventListener('submit',async e=>{
   }catch(err){$('prog').textContent='';box.hidden=false;box.textContent='Não foi possível gerar: '+(err?.message||err)+'. Nada foi perdido; tente de novo.';box.scrollIntoView({behavior:'smooth'})}
   finally{btn.disabled=false}
 });
-function enviarJa(r){const st=$('share-st');enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
+function enviarJa(r){const st=$('share-st');$('nuvem-st').textContent='';gravarNuvem(r,$('nuvem-st'));enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
 loadJs().catch(()=>{});loadLogo();
 $('done-share').onclick=async()=>{const b=$('done-share');b.disabled=true;try{await enviar(ultimo,$('share-st'))}catch(e){$('share-st').textContent='Não foi possível: '+(e?.message||e)}finally{b.disabled=false}};
 $('outro').onclick=()=>{$('done').hidden=true;$('f').hidden=false;scrollTo(0,0)};
@@ -420,7 +455,7 @@ $('fo').addEventListener('submit',async e=>{
       tecnica:R.tecnica,mesmaVia:n>1?R.mesmaVia:'Único procedimento',...auxOut(R),anest:R.anest.trim(),anestTipo:R.anestTipo,
       opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',destino:R.destino,declaracao:true,obs:R.obs.trim(),registradoEm:em};
     const x=DB.envios.find(y=>y.r.protocolo===R.prot);if(!x)throw new Error('relatório não encontrado neste celular');
-    x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;save();
+    x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;save();
     anexosMem[R.prot]=await prepArquivos(opFiles,$('op-prog'));
     opFiles.forEach(f=>f.u&&URL.revokeObjectURL(f.u));opFiles=[];renderFiles('op-files');$('op-prog').textContent='';
     ultimo=x.r;$('done-t').textContent='Cirurgia realizada pronta';$('prot').textContent=x.r.protocolo;
@@ -436,11 +471,12 @@ function cardHTML(r){
   const pr=(r.realizada?.procedimentos||r.procedimentos||[]).map(x=>`<li><strong>${esc(x.codigo)}</strong> ${esc(x.descricao)}${x.quantidade>1?' ('+esc(x.quantidade)+'x)':''}</li>`).join('');
   const dt=new Date(r.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const env=r.enviadoEm?`<span class="tag okk">Enviado ${esc(new Date(r.enviadoEm).toLocaleDateString('pt-BR'))}</span>`:'<span class="tag pend">Falta enviar</span>';
+  const nv=meuCrm(r)?(r.nuvem?.em?'<span class="tag okk">No sistema</span>':'<span class="tag pend">Fora do sistema</span>'):'';
   return `<article class="card" data-key="${esc(r.protocolo)}">
-<div class="top2"><h3>${esc(r.paciente?.nome)}</h3>${env}</div>
+<div class="top2"><h3>${esc(r.paciente?.nome)}</h3><span>${env} ${nv}</span></div>
 <div class="meta">${r.realizada?'<strong>Cirurgia realizada</strong> · ':'Pedido · '}${esc(r.convenio)} · ${esc(r.hospital)} · ${esc(dt)} · protocolo ${esc(r.protocolo)}</div>
 <ul>${pr}</ul>
-<div class="toolbar">${r.tipo!=='urgencia'?`<button type="button" class="btn" data-op>${r.realizada?'Editar cirurgia realizada':'Informar cirurgia realizada'}</button>`:''}<button type="button" class="btn ghost" style="width:auto" data-send>${r.enviadoEm?'Enviar de novo':'Enviar'}</button><button type="button" class="lnk" data-del>Apagar</button></div>
+<div class="toolbar">${r.tipo!=='urgencia'?`<button type="button" class="btn" data-op>${r.realizada?'Editar cirurgia realizada':'Informar cirurgia realizada'}</button>`:''}<button type="button" class="btn ghost" style="width:auto" data-send>${r.enviadoEm?'Enviar de novo':'Enviar'}</button>${meuCrm(r)&&!r.nuvem?.em?'<button type="button" class="btn ghost" style="width:auto" data-nuvem>Gravar no sistema</button>':''}<button type="button" class="lnk" data-del>Apagar</button></div>
 <p class="small" data-msg aria-live="polite">${anexosMem[r.protocolo]?.length?'':(r.anexosNomes?.length?'As fotos de exames não ficam guardadas: num novo envio, vão só os PDFs.':'')}</p>
 </article>`;
 }
@@ -452,12 +488,13 @@ $('q-meus').addEventListener('input',renderMeus);
 $('meus-list').addEventListener('click',async e=>{
   const c=e.target.closest('.card');if(!c)return;const x=DB.envios.find(y=>y.r.protocolo===c.dataset.key);if(!x)return;const m=c.querySelector('[data-msg]');
   if(e.target.closest('[data-op]')){openOp(x);return}
+  const nb=e.target.closest('[data-nuvem]');if(nb){nb.disabled=true;await gravarNuvem(x.r,m);const m2=[...document.querySelectorAll('#meus-list .card')].find(k=>k.dataset.key===x.r.protocolo)?.querySelector('[data-msg]');if(m2&&!x.r.nuvem?.em)m2.textContent=m.textContent;return}
   if(e.target.closest('[data-send]')){const b=e.target.closest('[data-send]');b.disabled=true;try{await enviar(x.r,m)}catch(err){m.textContent='Não foi possível: '+(err?.message||err)}finally{b.disabled=false}return}
   const d=e.target.closest('[data-del]');if(d){if(!d.dataset.ok){d.dataset.ok='1';d.textContent='Confirmar: apagar deste celular';return}
     DB.envios=DB.envios.filter(y=>y!==x);delete anexosMem[x.r.protocolo];save();renderMeus()}
 });
-$('wipe').onclick=()=>{const b=$('wipe');if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmar: apagar tudo';$('wipe-msg').textContent='Apaga relatórios, modelos e seus dados deste celular. O que já foi enviado por e-mail continua com a Coopercolo.';return}
-  try{localStorage.removeItem(KEY)}catch{}DB={perfil:{},envios:[],modelos:[]};S=blank();fill();renderMeus();renderMods();b.dataset.ok='';b.textContent='Apagar todos os dados deste celular';$('wipe-msg').textContent='Dados apagados.'};
+$('wipe').onclick=()=>{const b=$('wipe');if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmar: apagar tudo';$('wipe-msg').textContent='Apaga relatórios, modelos e seus dados deste celular. O que já foi enviado por e-mail ou gravado no sistema continua com a Coopercolo.';return}
+  try{localStorage.removeItem(KEY)}catch{}Nuvem.sair();DB={perfil:{},envios:[],modelos:[]};S=blank();fill();renderMeus();renderMods();b.dataset.ok='';b.textContent='Apagar todos os dados deste celular';renderConta();crmCheck();$('wipe-msg').textContent='Dados apagados.'};
 
 /* ---------- modelos ---------- */
 let modDel=false;
@@ -499,5 +536,5 @@ function showView(t){
 }
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='novo'){$('done').hidden=true;$('f').hidden=false}showView(b.dataset.tab)});
 
-fill();renderMods();renderMeus();
+fill();renderMods();usaLogin();renderMeus();gravarPendentes();
 }

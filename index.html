@@ -18,6 +18,7 @@
 --bg:#ffffff;--ink:#222222;--mut:#5C887C;--sky:#8DCBBA;--skyd:#D1EAE3;--line:#C4DDD6;--card:#f4f9f7;
 --blue:#3F6891;--grn:#5C887C;--acc:#FFB94E;--ok:#5C887C;--bad:#b3261e}
 *{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
 h1,h2,h3{font-family:Barlow,Montserrat,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -119,6 +120,16 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div></header>
 
 <main>
+<div class="box" id="conta">
+<div id="conta-in"><div class="top2"><span>Tem login da cooperativa? Seus relatórios vão direto para o sistema.</span><button type="button" class="btn" id="conta-abrir">Entrar</button></div>
+<form id="conta-f" hidden>
+<label for="conta-email">E-mail</label><input id="conta-email" type="email" autocomplete="username" required>
+<label for="conta-senha">Senha</label><input id="conta-senha" type="password" autocomplete="current-password" required>
+<div class="toolbar"><button class="btn" id="conta-go" type="submit">Entrar no sistema</button></div>
+<p class="small" style="margin:0">Esqueceu a senha? Fale com a cooperativa.</p>
+</form><p class="err" id="conta-msg" aria-live="polite" style="margin:0"></p></div>
+<div id="conta-ok" class="top2" hidden><span>Você entrou como <strong id="conta-nome"></strong></span><button type="button" class="lnk" id="conta-sair">Sair</button></div>
+</div>
 <!-- ============ NOVO RELATÓRIO ============ -->
 <div class="view" id="v-novo">
 <form id="f" novalidate>
@@ -236,7 +247,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div id="mod-box" hidden style="margin-top:10px"><label for="mod-nome">Nome do modelo</label><input id="mod-nome" placeholder="Ex.: Vesícula por vídeo"><p class="hint">Guarda CID, procedimentos, técnica, OPME, indicação e observações. Os dados do paciente e o convênio não entram.</p><div class="toolbar"><button type="button" class="btn" id="mod-ok">Salvar modelo</button><button type="button" class="btn ghost" id="mod-cancel" style="width:auto">Cancelar</button></div></div>
 <p class="hint" id="mod-msg" aria-live="polite"></p></div>
 <p class="hint" id="prog" aria-live="polite"></p>
-<p class="small">O app gera os PDFs no seu celular e abre o compartilhamento. Escolha o seu e-mail e mande para <strong>cadastro@coopercolo.com.br</strong>. Os dados do paciente ficam só neste celular e no e-mail que você enviar.</p>
+<p class="small">O app gera os PDFs no seu celular e abre o compartilhamento. Escolha o seu e-mail e mande para <strong>cadastro@coopercolo.com.br</strong>. <span data-sem>Os dados do paciente ficam só neste celular e no e-mail que você enviar.</span><span data-com hidden>Como você entrou com o seu login, o relatório e os anexos também são gravados no sistema da cooperativa.</span></p>
 </div>
 </form>
 
@@ -254,6 +265,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div>
 <p><button class="btn big" id="done-share" type="button">Enviar</button></p>
 <p class="hint" id="share-st" aria-live="polite"></p>
+<p class="hint" id="nuvem-st" aria-live="polite"></p>
 <p><button class="btn ghost" id="outro" type="button" style="width:auto">Fazer outro relatório</button></p>
 <p class="small">Se fechar agora, dá para enviar depois em “Meus envios”. As fotos de exames ficam guardadas só até você fechar esta página.</p>
 </div>
@@ -264,7 +276,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div class="toolbar"><input id="q-meus" type="search" placeholder="Buscar por paciente, convênio ou protocolo"></div>
 <div id="meus-list"></div>
 <details class="card" style="margin-top:28px"><summary>Sobre esta versão de teste</summary>
-<p class="small">Esta é a versão de teste do app da Coopercolo. Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</p>
+<p class="small">Esta é a versão de teste do app da Coopercolo. <span data-sem>Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</span><span data-com hidden>Os relatórios ficam guardados neste aparelho e, com o seu login, também no sistema da cooperativa. O envio por e-mail continua valendo.</span></p>
 <p class="small">Encontrou um erro ou tem uma sugestão? Mande para cadastro@coopercolo.com.br com o assunto “App piloto”.</p>
 <p><button type="button" class="btn ghost" id="wipe" style="width:auto">Apagar todos os dados deste celular</button></p>
 <p class="small" id="wipe-msg"></p>
@@ -355,6 +367,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <ul id="sh-list"></ul>
 </div>
 
-<script src="app.js"></script>
+<script src="nuvem.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>
