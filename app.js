@@ -289,21 +289,26 @@ const assunto=r=>{const tipo=r.realizada?(r.tipo==='urgencia'?'Cirurgia de urgê
 /* ---------- envio pelo celular ---------- */
 async function copiar(t){try{await navigator.clipboard.writeText(t);return true}catch{return false}}
 async function montaArquivos(r){
-  const pdfs=[new File([await pdfAut(r)],autNome(r),{type:'application/pdf'}),new File([await pdfBlob(r)],pdfNome(r),{type:'application/pdf'})];
+  // pedido: só o relatório médico; cirurgia realizada: o relatório cirúrgico; urgência: os dois
+  const pos=!!r.realizada,urg=r.tipo==='urgencia',pdfs=[];
+  if(!pos||urg)pdfs.push(new File([await pdfAut(r)],autNome(r),{type:'application/pdf'}));
+  if(pos)pdfs.push(new File([await pdfBlob(r)],pdfNome(r),{type:'application/pdf'}));
   return [...pdfs,...(anexosMem[r.protocolo]||[])];
 }
 function baixar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
+const corpo=r=>{const pos=!!r.realizada;
+  return `Prezados,\n\n${pos?'Segue em anexo o relatório da cirurgia realizada':'Segue em anexo o relatório médico com a solicitação de autorização'} do(a) paciente ${r.paciente?.nome||''}, convênio ${r.convenio||''}, ${r.hospital||''}.\n\nProtocolo ${r.protocolo}.\n\n${r.medico?.nome||''} – CRM ${r.medico?.crm||''}`};
 async function enviar(r,st){
   st.textContent='Gerando os PDFs…';
-  const arqs=await montaArquivos(r),texto=`Para: ${CAD}\n${assunto(r)}\n\n`+plain(r)+`\n\nEnviado pelo app Relatório cirúrgico Coopercolo (${VERSAO}).`;
+  const arqs=await montaArquivos(r),texto=corpo(r);
   await copiar(CAD);
   if(navigator.canShare&&navigator.canShare({files:arqs})){
     st.textContent='Escolha o app de e-mail e cole o endereço cadastro@coopercolo.com.br no destinatário.';
     try{await navigator.share({files:arqs,title:assunto(r),text:texto});marcar(r,'compartilhado');st.textContent='Pronto. Confira na saída do seu e-mail se a mensagem foi para cadastro@coopercolo.com.br.';return}
-    catch(e){if(e?.name==='AbortError'){st.textContent='Envio cancelado. Toque em Enviar de novo quando quiser.';return}}
+    catch(e){if(e?.name==='AbortError'){st.textContent='Envio cancelado. Toque em “Enviar” quando quiser.';return}if(e?.name==='NotAllowedError'){st.textContent='Toque em “Enviar” para escolher o seu e-mail.';return}}
   }
   arqs.forEach(baixar);
-  location.href=`mailto:${CAD}?subject=${encodeURIComponent(assunto(r))}&body=${encodeURIComponent(plain(r)+'\n\nOs PDFs foram baixados no aparelho: anexe-os a este e-mail.')}`;
+  location.href=`mailto:${CAD}?subject=${encodeURIComponent(assunto(r))}&body=${encodeURIComponent(corpo(r)+'\n\n(Os PDFs foram baixados no aparelho: anexe-os a este e-mail.)')}`;
   marcar(r,'baixado');
   st.textContent='Os PDFs foram baixados e o e-mail foi aberto com o texto. Anexe os PDFs antes de enviar.';
 }
@@ -358,10 +363,12 @@ $('f').addEventListener('submit',async e=>{
     S=blank();S.med=med;fill();renderMeus();
     ultimo=doc;$('done-t').textContent=doc.tipo==='urgencia'?'Cirurgia de urgência pronta':'Relatório pronto';
     $('prot').textContent=prot;$('f').hidden=true;$('done').hidden=false;$('prog').textContent='';$('share-st').textContent='';scrollTo(0,0);
-    copiar(CAD);
+    enviarJa(doc);
   }catch(err){$('prog').textContent='';box.hidden=false;box.textContent='Não foi possível gerar: '+(err?.message||err)+'. Nada foi perdido; tente de novo.';box.scrollIntoView({behavior:'smooth'})}
   finally{btn.disabled=false}
 });
+function enviarJa(r){const st=$('share-st');enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
+loadJs().catch(()=>{});loadLogo();
 $('done-share').onclick=async()=>{const b=$('done-share');b.disabled=true;try{await enviar(ultimo,$('share-st'))}catch(e){$('share-st').textContent='Não foi possível: '+(e?.message||e)}finally{b.disabled=false}};
 $('outro').onclick=()=>{$('done').hidden=true;$('f').hidden=false;scrollTo(0,0)};
 
@@ -417,7 +424,7 @@ $('fo').addEventListener('submit',async e=>{
     anexosMem[R.prot]=await prepArquivos(opFiles,$('op-prog'));
     opFiles.forEach(f=>f.u&&URL.revokeObjectURL(f.u));opFiles=[];renderFiles('op-files');$('op-prog').textContent='';
     ultimo=x.r;$('done-t').textContent='Cirurgia realizada pronta';$('prot').textContent=x.r.protocolo;
-    showView('novo');$('f').hidden=true;$('done').hidden=false;$('share-st').textContent='';scrollTo(0,0);copiar(CAD);
+    showView('novo');$('f').hidden=true;$('done').hidden=false;$('share-st').textContent='';scrollTo(0,0);enviarJa(x.r);
   }catch(err){$('op-prog').textContent='';box.hidden=false;box.textContent='Não foi possível salvar: '+(err?.message||err)+'.';box.scrollIntoView({behavior:'smooth'})}
   finally{btn.disabled=false}
 });

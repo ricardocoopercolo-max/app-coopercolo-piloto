@@ -3,39 +3,31 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#5C887C">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Coopercolo">
-<title>Relatório cirúrgico Coopercolo · versão de teste</title>
+<title>Relatório cirúrgico Coopercolo</title>
+<meta name="claude:search" content="Aplicativo de celular para o médico cooperado preencher o relatório de pedido de cirurgia: dados do paciente, convênio, hospital, CID, procedimentos CBHPM, via de acesso, OPME e fotos de exames. Depois da operação, o médico declara que a cirurgia foi realizada a partir do mesmo pedido, com horários, equipe, OPME usado e os códigos feitos, sem descrição cirúrgica. Também registra cirurgia de urgência sem pedido prévio, preenche o nome pelo CRM e guarda modelos de relatório para reaproveitar. Tem busca por código ou nome, lista dos envios com o andamento e uma fila para a equipe de faturamento conferir. Formulário de solicitação de autorização cirúrgica.">
 <link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
-<link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light;
---bg:#ffffff;--ink:#222222;--mut:#5C887C;--sky:#8DCBBA;--skyd:#D1EAE3;--line:#C4DDD6;--card:#f4f9f7;
---blue:#3F6891;--grn:#5C887C;--acc:#FFB94E;--ok:#5C887C;--bad:#b3261e}
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0b1726);--ink:light-dark(#10223a,#e8f1fa);--mut:light-dark(#4d6178,#9db2c8);
+--sky:#4fb3e8;--skyd:light-dark(#e7f4fc,#12304a);--line:light-dark(#d5e3ee,#24405c);--card:light-dark(#f5f9fc,#102238);
+--acc:#ff7a1a;--ok:light-dark(#1d7a4a,#5fd39a);--bad:light-dark(#b3261e,#ff8a80)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Montserrat,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
-h1,h2,h3{font-family:Barlow,Montserrat,sans-serif;line-height:1.1;margin:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:84px}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;line-height:1.1;margin:0}
 button,input,select,textarea{font:inherit;color:inherit}
-.beta{background:var(--acc);color:#1b0d00;text-align:center;font-size:13px;font-weight:600;padding:6px 12px}
-.top{background:var(--bg);padding:14px 16px 18px;border-bottom:8px solid var(--skyd)}
+.top{background:var(--sky);color:#10223a;padding:18px 16px 22px}
 .top div{max-width:720px;margin:0 auto}
-.top h1{font-size:clamp(28px,6vw,38px);font-weight:900}
+.top h1{font-size:clamp(26px,6vw,36px);font-weight:700}
 .top p{margin:6px 0 0;font-size:15px}
-.top .lg img{display:block;height:44px;width:auto}
-.top .eb{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--blue);margin:12px 0 4px}
 main{max-width:720px;margin:0 auto;padding:0 16px}
 .view[hidden]{display:none}
-form{counter-reset:s}
-section.blk{padding:20px 0;border-bottom:1px solid var(--line);counter-increment:s}
-section.blk[hidden]{display:none}
+section.blk{padding:20px 0;border-bottom:1px solid var(--line)}
 section.blk h2{font-size:21px;font-weight:600;margin-bottom:12px;display:flex;gap:10px;align-items:center}
-section.blk h2 span::before{content:counter(s)}
-section.blk h2 span{background:var(--grn);color:#fff;border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:15px;flex:none}
+form{counter-reset:s}section.blk{counter-increment:s}section.blk[hidden]{display:none}section.blk h2 span::before{content:counter(s)}
+section.blk h2 span{background:var(--ink);color:var(--bg);border-radius:50%;width:28px;height:28px;display:grid;place-items:center;font-size:15px;flex:none}
 label{display:block;font-size:14px;font-weight:500;margin:12px 0 4px;color:var(--mut)}
 label b{color:var(--acc);font-weight:600}
 input,select,textarea{width:100%;min-height:48px;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);font-size:16px}
@@ -48,20 +40,19 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .pick strong{font-weight:600;margin-inline-end:6px}
 .seg{display:flex;flex-wrap:wrap;gap:8px}
 .seg button{min-height:44px;padding:8px 14px;border-radius:22px;border:1.5px solid var(--line);background:var(--bg);cursor:pointer}
-.seg button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .proc{border:1.5px solid var(--line);border-radius:12px;padding:12px;margin-bottom:12px;background:var(--card)}
 .proc .row{grid-template-columns:minmax(0,1fr) minmax(0,1.4fr)}
 .proc .del{float:right;border:0;background:none;color:var(--bad);min-height:36px;cursor:pointer;font-size:14px}
-.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--grn);color:#fff;font-weight:600;cursor:pointer}
+.btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--ink);color:var(--bg);font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px dashed var(--line);width:100%}
 .btn.big{width:100%;background:var(--acc);color:#1b0d00;font-size:18px;min-height:56px}
 .btn:disabled{opacity:.55;cursor:wait}
-.chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:16px;color:var(--ink);margin:12px 0 0}
-.chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
+.chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:16px;color:var(--ink);margin:12px 0 0}.chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
 .hint{font-size:14px;color:var(--mut);margin:6px 0 0}
 .err{color:var(--bad);font-size:14px;margin:4px 0 0}
 .box{border-radius:12px;padding:14px 16px;margin:16px 0;background:var(--skyd)}
-.box.bad{background:#fdecea}
+.box.bad{background:light-dark(#fdecea,#3a1513)}
 .box ul{margin:6px 0 0;padding-inline-start:20px}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
 .files figure{margin:0;position:relative;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--card);display:grid;place-items:center;text-align:center;font-size:13px;padding:4px}
@@ -72,14 +63,15 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);display:flex;justify-content:center;z-index:5;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs button{flex:1;max-width:240px;min-height:64px;border:0;background:none;cursor:pointer;font-size:14px;font-weight:500;color:var(--mut);border-top:3px solid transparent}
 nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);font-weight:600}
+nav.tabs button[hidden]{display:none}
 .sheet{position:fixed;inset:0;background:var(--bg);z-index:10;display:flex;flex-direction:column}
 .sheet[hidden]{display:none}
 .sheet header{display:flex;gap:8px;align-items:center;padding:12px 12px 8px;border-bottom:1px solid var(--line);max-width:720px;width:100%;margin:0 auto}
 .sheet header h3{font-size:18px;flex:1}
 .sheet .q{padding:8px 12px;max-width:720px;width:100%;margin:0 auto}
-.sheet ul{list-style:none;margin:0 auto;padding:0 12px 24px;overflow-y:auto;flex:1;max-width:720px;width:100%}
+.sheet ul{list-style:none;margin:0;padding:0 12px 24px;overflow-y:auto;flex:1;max-width:720px;width:100%;margin:0 auto}
 .sheet li button{width:100%;text-align:start;min-height:52px;padding:10px 8px;border:0;border-bottom:1px solid var(--line);background:none;cursor:pointer;display:flex;gap:12px;align-items:baseline}
-.sheet li button code{font:700 15px/1.3 Barlow,sans-serif;flex:none;min-width:5.2em;color:var(--ink)}
+.sheet li button code{font:600 15px/1.3 Outfit,sans-serif;flex:none;min-width:5.2em;color:var(--ink)}
 .sheet li button:hover,.sheet li button:focus-visible{background:var(--skyd)}
 .sheet li.more{padding:12px 8px;color:var(--mut);font-size:14px}
 .x{width:44px;height:44px;border-radius:50%;border:0;background:var(--card);cursor:pointer;font-size:22px;line-height:1}
@@ -91,34 +83,27 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 .card dl{display:grid;grid-template-columns:8.5em minmax(0,1fr);gap:4px 10px;font-size:15px;margin:8px 0}
 .card dt{color:var(--mut)}.card dd{margin:0;overflow-wrap:anywhere}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:3px 10px;border-radius:12px;background:var(--skyd)}
-.tag.okk{background:var(--ok);color:#fff}.tag.pend{background:var(--acc);color:#1b0d00}.tag.nc{background:var(--acc);color:#1b0d00}
+.tag.pend{background:var(--acc);color:#1b0d00}.tag.okk{background:var(--ok);color:var(--bg)}.tag.neg{background:var(--bad);color:var(--bg)}
 .toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 4px}
 .toolbar input{flex:1 1 220px}
 .empty{padding:28px 0;color:var(--mut);text-align:center}
-.done{text-align:center;padding:32px 0}
+.done{text-align:center;padding:40px 0}
 .done h2{font-size:30px;margin-bottom:8px}
-.done .prot{font:800 28px/1.2 Barlow,sans-serif;color:var(--grn);margin:12px 0}
+.done .prot{font:700 28px/1.2 Outfit,sans-serif;color:var(--acc);margin:12px 0}
+.stat{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px;margin-top:10px}
 .small{font-size:13px;color:var(--mut)}
-.aux{margin-bottom:10px}
-.lnk{background:none;border:0;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 8px}
-.lrow{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}
-.top2{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
-.steps{text-align:start;margin:16px auto;max-width:460px;padding-inline-start:22px}
-.steps li{margin:6px 0}
-.mailto{font-weight:700;color:var(--blue);word-break:break-all}
 @media (prefers-reduced-motion:no-preference){.sheet:not([hidden]){animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 </style>
 </head>
 <body>
-<div class="beta">Versão de teste · uso restrito ao piloto da Coopercolo</div>
 <header class="top"><div>
-<span class="lg"><img src="logo.svg" alt="Coopercolo" width="141" height="44"></span>
-<p class="eb">Relatório cirúrgico</p>
 <h1 id="ttl">Novo relatório cirúrgico</h1>
-<p id="sub">Preencha no consultório e envie pelo seu celular para a Coopercolo.</p>
+<p id="sub">Preencha no consultório. A equipe de faturamento da Coopercolo recebe na hora.</p>
 </div></header>
 
 <main>
+<div class="box bad" id="nodb" hidden>Abra este aplicativo pelo Claude, com a sua conta da cooperativa, para poder enviar. Sem isso, o relatório não é salvo.</div>
+
 <!-- ============ NOVO RELATÓRIO ============ -->
 <div class="view" id="v-novo">
 <form id="f" novalidate>
@@ -138,10 +123,11 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 
 <section class="blk" id="s-med"><h2><span></span>Médico</h2>
 <div class="row">
-<div><label for="med-crm">CRM <b>*</b></label><input id="med-crm" data-k="med.crm" inputmode="numeric" placeholder="Digite o CRM"></div>
+<div><label for="med-crm">CRM <b>*</b></label><input id="med-crm" data-k="med.crm" inputmode="numeric" data-crmfor="med-nome" placeholder="Digite o CRM"></div>
 <div><label for="med-nome">Seu nome <b>*</b></label><input id="med-nome" data-k="med.nome" autocomplete="name"></div>
 </div>
-<p class="hint" id="crm-hint">Digite o CRM e o nome aparece sozinho. Fica guardado neste celular para os próximos relatórios.</p>
+<p class="hint" id="crm-hint">Digite o CRM e o nome aparece sozinho. Fica guardado para os próximos relatórios.</p>
+
 </section>
 
 <section class="blk" id="s-pac"><h2><span></span>Paciente</h2>
@@ -156,7 +142,6 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div>
 <label>Convênio <b>*</b></label>
 <button type="button" class="pick" id="p-conv" data-pick="conv"><em>Toque para escolher o convênio</em></button>
-<div id="prest-wrap" hidden><label for="prest">Código do prestador (Coopercolo neste convênio)</label><input id="prest" data-k="prest"><p class="hint">Preenchido pelo Manual Fature Certo. Sai no relatório médico, ao lado de “honorários cobrados via Coopercolo”, para o hospital colocar na guia de solicitação.</p></div>
 </section>
 
 <section class="blk" id="s-cir"><h2><span></span>Cirurgia</h2>
@@ -176,9 +161,14 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div><label for="u-ini">Início</label><input id="u-ini" data-k="urg.inicio" type="time"></div>
 <div><label for="u-fim">Término</label><input id="u-fim" data-k="urg.fim" type="time"></div>
 </div>
-<h3 style="font-size:18px;margin:18px 0 0">Equipe</h3>
-<p class="hint">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
-<div id="u-aux"></div>
+<div class="row">
+<div><label for="u-a1c">CRM do 1º auxiliar</label><input id="u-a1c" data-k="urg.aux1crm" inputmode="numeric" data-crmfor="u-a1"></div>
+<div><label for="u-a1">1º auxiliar</label><input id="u-a1" data-k="urg.aux1"></div>
+</div>
+<div class="row">
+<div><label for="u-a2c">CRM do 2º auxiliar</label><input id="u-a2c" data-k="urg.aux2crm" inputmode="numeric" data-crmfor="u-a2"></div>
+<div><label for="u-a2">2º auxiliar</label><input id="u-a2" data-k="urg.aux2"></div>
+</div>
 <div class="row">
 <div><label for="u-an">Anestesista</label><input id="u-an" data-k="urg.anest"></div>
 <div><label for="u-at">Anestesia</label><select id="u-at" data-k="urg.anestTipo"><option></option><option>Geral</option><option>Raquianestesia</option><option>Peridural</option><option>Sedação</option><option>Local</option><option>Combinada</option></select></div>
@@ -221,7 +211,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 
 <section class="blk" id="s-ex"><h2><span></span>Exames e documentos</h2>
 <label class="upl" for="arq"><input id="arq" type="file" accept="image/*,application/pdf" multiple>Tirar foto ou escolher arquivo</label>
-<p class="hint">Fotos de laudos, imagens, pedidos e carteirinha. As fotos são reduzidas antes do envio.</p>
+<p class="hint">Fotos de laudos, imagens e pedidos. Aceita foto e PDF. As fotos são reduzidas antes do envio.</p>
 <div class="files" id="files"></div>
 </section>
 
@@ -231,44 +221,28 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </section>
 
 <div style="padding:20px 0 8px">
-<button class="btn big" id="enviar" type="submit">Gerar e enviar relatório</button>
+<button class="btn big" id="enviar" type="submit">Enviar relatório</button>
 <div style="margin-top:12px"><button type="button" class="btn ghost" id="mod-save">Salvar como modelo</button>
 <div id="mod-box" hidden style="margin-top:10px"><label for="mod-nome">Nome do modelo</label><input id="mod-nome" placeholder="Ex.: Vesícula por vídeo"><p class="hint">Guarda CID, procedimentos, técnica, OPME, indicação e observações. Os dados do paciente e o convênio não entram.</p><div class="toolbar"><button type="button" class="btn" id="mod-ok">Salvar modelo</button><button type="button" class="btn ghost" id="mod-cancel" style="width:auto">Cancelar</button></div></div>
 <p class="hint" id="mod-msg" aria-live="polite"></p></div>
 <p class="hint" id="prog" aria-live="polite"></p>
-<p class="small">O app gera os PDFs no seu celular e abre o compartilhamento. Escolha o seu e-mail e mande para <strong>cadastro@coopercolo.com.br</strong>. Os dados do paciente ficam só neste celular e no e-mail que você enviar.</p>
+<p class="small">Só você e a equipe de faturamento da Coopercolo veem os dados deste relatório.</p>
 </div>
 </form>
-
 <div class="done" id="done" hidden>
-<h2 id="done-t">Relatório pronto</h2>
+<h2 id="done-t">Relatório enviado</h2>
 <p>Número do protocolo</p>
 <div class="prot" id="prot"></div>
-<div class="box" style="text-align:start">
-<strong>Falta enviar para a Coopercolo</strong>
-<ol class="steps">
-<li>Toque em <strong>Enviar</strong> abaixo.</li>
-<li>Escolha o seu app de e-mail (Gmail, Mail ou Outlook).</li>
-<li>No destinatário, coloque <span class="mailto">cadastro@coopercolo.com.br</span>. O endereço já foi copiado: é só colar.</li>
-</ol>
-</div>
-<p><button class="btn big" id="done-share" type="button">Enviar</button></p>
-<p class="hint" id="share-st" aria-live="polite"></p>
-<p><button class="btn ghost" id="outro" type="button" style="width:auto">Fazer outro relatório</button></p>
-<p class="small">Se fechar agora, dá para enviar depois em “Meus envios”. As fotos de exames ficam guardadas só até você fechar esta página.</p>
+<p class="hint">Acompanhe o andamento em “Meus envios”.</p>
+<p><button class="btn" id="outro" type="button">Fazer outro relatório</button></p>
 </div>
 </div>
 
 <!-- ============ MEUS ENVIOS ============ -->
 <div class="view" id="v-meus" hidden>
 <div class="toolbar"><input id="q-meus" type="search" placeholder="Buscar por paciente, convênio ou protocolo"></div>
+<p class="hint" id="meus-st"></p>
 <div id="meus-list"></div>
-<details class="card" style="margin-top:28px"><summary>Sobre esta versão de teste</summary>
-<p class="small">Esta é a versão de teste do app da Coopercolo. Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</p>
-<p class="small">Encontrou um erro ou tem uma sugestão? Mande para cadastro@coopercolo.com.br com o assunto “App piloto”.</p>
-<p><button type="button" class="btn ghost" id="wipe" style="width:auto">Apagar todos os dados deste celular</button></p>
-<p class="small" id="wipe-msg"></p>
-</details>
 </div>
 
 <!-- ============ CIRURGIA REALIZADA ============ -->
@@ -278,7 +252,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div class="box" id="op-resumo"></div>
 <div class="box bad" id="op-errs" hidden></div>
 
-<section class="blk"><h2><span></span>Quando foi</h2>
+<section class="blk" id="o-qd"><h2><span></span>Quando foi</h2>
 <div class="row">
 <div><label for="op-data">Data da cirurgia <b>*</b></label><input id="op-data" data-r="data" type="date"></div>
 <div><label for="op-ini">Início</label><input id="op-ini" data-r="inicio" type="time"></div>
@@ -289,7 +263,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div class="seg" data-rseg="carater"><button type="button" data-v="Eletiva">Eletiva</button><button type="button" data-v="Urgência">Urgência</button></div>
 </section>
 
-<section class="blk"><h2><span></span>Procedimentos realizados</h2>
+<section class="blk" id="o-proc"><h2><span></span>Procedimentos realizados</h2>
 <p class="hint" style="margin:0 0 12px">Já vêm do pedido. Remova o que não foi feito e acrescente o que foi feito a mais.</p>
 <div id="op-procs"></div>
 <button type="button" class="btn ghost" id="op-add-proc">+ Adicionar procedimento</button>
@@ -301,31 +275,37 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div>
 </section>
 
-<section class="blk"><h2><span></span>Equipe</h2>
-<p class="hint" style="margin:0">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
-<div id="op-aux"></div>
+<section class="blk" id="o-eq"><h2><span></span>Equipe</h2>
+<div class="row">
+<div><label for="op-a1c">CRM do 1º auxiliar</label><input id="op-a1c" data-r="aux1crm" inputmode="numeric" data-crmfor="op-a1"></div>
+<div><label for="op-a1">1º auxiliar</label><input id="op-a1" data-r="aux1"></div>
+</div>
+<div class="row">
+<div><label for="op-a2c">CRM do 2º auxiliar</label><input id="op-a2c" data-r="aux2crm" inputmode="numeric" data-crmfor="op-a2"></div>
+<div><label for="op-a2">2º auxiliar</label><input id="op-a2" data-r="aux2"></div>
+</div>
 <div class="row">
 <div><label for="op-an">Anestesista</label><input id="op-an" data-r="anest"></div>
 <div><label for="op-anest-tipo">Anestesia</label><select id="op-anest-tipo" data-r="anestTipo"><option></option><option>Geral</option><option>Raquianestesia</option><option>Peridural</option><option>Sedação</option><option>Local</option><option>Combinada</option></select></div>
 </div>
 </section>
 
-<section class="blk"><h2><span></span>OPME utilizado</h2>
+<section class="blk" id="o-opme"><h2><span></span>OPME utilizado</h2>
 <div class="seg" data-rseg="opme"><button type="button" data-v="Não">Não usou</button><button type="button" data-v="Sim">Usou</button></div>
 <div id="op-opme-wrap" hidden><label for="op-opme-desc">Materiais e quantidades usados</label><textarea id="op-opme-desc" data-r="opmeDesc"></textarea><p class="hint">Fotografe as etiquetas no item 7.</p></div>
 </section>
 
-<section class="blk"><h2><span></span>Destino do paciente</h2>
+<section class="blk" id="o-pos"><h2><span></span>Destino do paciente</h2>
 <label for="op-dest">Para onde o paciente foi</label>
 <select id="op-dest" data-r="destino"><option>Enfermaria / apartamento</option><option>UTI</option><option>Alta no mesmo dia</option><option>Outro</option></select>
 </section>
 
-<section class="blk"><h2><span></span>Declaração</h2>
+<section class="blk" id="o-decl"><h2><span></span>Declaração</h2>
 <label class="chk"><input type="checkbox" id="op-decl" data-r="declaro"><span>Declaro que realizei a cirurgia nesta data, com os procedimentos informados acima. <b>*</b></span></label>
 <p class="hint">A descrição cirúrgica é sigilosa e não entra neste relatório. Informe só a realização e os códigos.</p>
 </section>
 
-<section class="blk"><h2><span></span>Fotos e documentos</h2>
+<section class="blk" id="o-arq"><h2><span></span>Fotos e documentos</h2>
 <label class="upl" for="op-arq"><input id="op-arq" type="file" accept="image/*,application/pdf" multiple>Tirar foto ou escolher arquivo</label>
 <p class="hint">Folha de sala e etiquetas de OPME. Não envie a descrição cirúrgica.</p>
 <div class="files" id="op-files"></div>
@@ -337,16 +317,41 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </section>
 
 <div style="padding:20px 0 8px">
-<button class="btn big" id="op-enviar" type="submit">Confirmar e enviar</button>
+<button class="btn big" id="op-enviar" type="submit">Confirmar cirurgia realizada</button>
 <p class="hint" id="op-prog" aria-live="polite"></p>
 </div>
 </form>
+<div class="done" id="op-done" hidden>
+<h2>Cirurgia registrada</h2>
+<p>A equipe de faturamento já pode faturar o protocolo</p>
+<div class="prot" id="op-prot"></div>
+<p><button class="btn" id="op-volta" type="button">Voltar para meus envios</button></p>
+</div>
+</div>
+
+<!-- ============ EQUIPE ============ -->
+<div class="view" id="v-eq" hidden>
+<div class="toolbar">
+<input id="q-eq" type="search" placeholder="Buscar médico, paciente, convênio, protocolo">
+<select id="f-eq" style="flex:0 1 200px"><option value="">Todos os status</option></select>
+<button class="btn" id="eq-ref" type="button">Atualizar</button>
+</div>
+<p class="hint" id="eq-st"></p>
+<details class="card" id="cad"><summary>Cadastro de médicos: CRM e nome, para o preenchimento automático</summary>
+<p class="hint" id="cad-st"></p>
+<label for="cad-txt">Cole uma linha por médico: CRM; nome</label>
+<textarea id="cad-txt" placeholder="12345; Dra. Ana Souza&#10;23456; Dr. Bruno Lima"></textarea>
+<p class="hint">Pode colar direto de uma planilha (duas colunas). Um CRM que já existe tem o nome atualizado.</p>
+<div class="toolbar"><button type="button" class="btn" id="cad-ok">Importar</button><span class="small" id="cad-msg"></span></div>
+</details>
+<div id="eq-list"></div>
 </div>
 </main>
 
 <nav class="tabs" aria-label="Seções">
 <button type="button" data-tab="novo" aria-current="page">Novo relatório</button>
 <button type="button" data-tab="meus">Meus envios</button>
+<button type="button" data-tab="eq" hidden id="tab-eq">Equipe</button>
 </nav>
 
 <div class="sheet" id="sheet" hidden role="dialog" aria-modal="true" aria-labelledby="sh-t">
@@ -355,6 +360,511 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <ul id="sh-list"></ul>
 </div>
 
-<script src="app.js"></script>
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const STATUS=['Enviado','Em conferência','Pendência com o médico','Enviado ao convênio','Autorizado','Negado','Cirurgia realizada','Faturado'];
+const stCls=s=>s==='Pendência com o médico'?'pend':/Autorizado|Cirurgia realizada|Faturado/.test(s)?'okk':s==='Negado'?'neg':'';
+const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],tecnica:'',mesmaVia:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux2:'',aux2crm:'',anest:'',anestTipo:'',destino:'Enfermaria / apartamento',declaro:false}});
+let R={procs:[]}, opFiles=[], opOpen=false;
+let S=blank(), files=[], L={cbhpm:[],hospitais:[],convenios:[]}, CID=null, db=null, user=null, assets=null, uid=null, admin=false;
+
+/* ---------- listas ---------- */
+fetch('listas.json').then(r=>r.json()).then(j=>{L=j}).catch(()=>{});
+let cidP=null;
+const loadCid=()=>cidP||(cidP=fetch('cid10.json').then(r=>r.json()).then(a=>CID=a.map(([c,d])=>({c,d,n:norm(c.replace('.','')+' '+c+' '+d)}))));
+
+/* ---------- estado <-> campos ---------- */
+const get=(k)=>k.split('.').reduce((o,p)=>o?.[p],S);
+const put=(k,v)=>{const p=k.split('.');let o=S;while(p.length>1)o=o[p.shift()];o[p[0]]=v};
+function fill(){
+  document.querySelectorAll('[data-k]').forEach(e=>{if(e.type==='checkbox')e.checked=!!get(e.dataset.k);else e.value=get(e.dataset.k)??''});
+  document.querySelectorAll('[data-seg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(S[g.dataset.seg]===b.dataset.v))));
+  showPick('conv',S.conv);showPick('hosp',S.hosp);
+  showPick('cid',S.cid&&[S.cid.c,S.cid.d]);showPick('cid2',S.cid2&&[S.cid2.c,S.cid2.d]);
+  $('opme-wrap').hidden=S.opme!=='Sim';
+  const u=S.modo==='urgencia';
+  $('s-urg').hidden=!u;$('cir-data-wrap').hidden=u;$('carater-wrap').hidden=u;
+  $('opme-lbl').textContent=u?'Usou OPME?':'Vai precisar de OPME?';
+  $('ind-lbl').innerHTML=u?'Justificativa da urgência (opcional)':'Resumo do quadro e justificativa <b>*</b>';
+  $('modo-hint').textContent=u?'Para quando você operou sem pedido prévio. Preencha tudo de uma vez: os dados do pedido e a realização.':'Para pedir a autorização antes da cirurgia. Depois de operar, informe a realização em “Meus envios”.';
+  $('enviar').textContent=u?'Enviar cirurgia de urgência':'Enviar relatório';
+  if(cur==='novo')$('ttl').textContent=u?'Cirurgia de urgência':'Novo relatório cirúrgico';
+  renderProcs();
+}
+function showPick(k,v){
+  const b=$('p-'+k);
+  if(!v){b.innerHTML='<em>'+({conv:'Toque para escolher o convênio',hosp:'Toque para escolher o hospital',cid:'Busque pelo código ou pelo nome da doença',cid2:'Opcional'})[k]+'</em>';return}
+  b.innerHTML=Array.isArray(v)?'<strong>'+esc(v[0])+'</strong>'+esc(v[1]):esc(v);
+}
+document.addEventListener('input',e=>{
+  const k=e.target.dataset?.k;if(!k)return;
+  if(k==='pac.cpf'){const d=e.target.value.replace(/\D/g,'').slice(0,11);e.target.value=d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');$('cpf-err').hidden=d.length<11||cpfOk(d)}
+  put(k,e.target.type==='checkbox'?e.target.checked:e.target.value);
+});
+document.addEventListener('change',e=>{const k=e.target.dataset?.k;if(k)put(k,e.target.type==='checkbox'?e.target.checked:e.target.value)});
+document.querySelectorAll('[data-seg]').forEach(g=>g.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;
+  S[g.dataset.seg]=b.dataset.v;fill();
+}));
+function cpfOk(d){
+  if(!/^\d{11}$/.test(d)||/^(\d)\1{10}$/.test(d))return false;
+  for(const n of [9,10]){let s=0;for(let i=0;i<n;i++)s+=+d[i]*(n+1-i);if((s*10%11)%10!==+d[n])return false}
+  return true;
+}
+
+/* ---------- procedimentos (usado no pedido e na cirurgia realizada) ---------- */
+const PL={procs:{arr:()=>S.procs,via:'via-wrap'},'op-procs':{arr:()=>R.procs,via:'op-via-wrap'}};
+const newProc=()=>({cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false});
+function renderProcs(id='procs'){
+  const a=PL[id].arr(),pre=id==='procs'?'p':'o';
+  $(id).innerHTML=a.map((p,i)=>`<div class="proc">
+${a.length>1?`<button type="button" class="del" data-del="${i}">Remover</button>`:''}
+<label>Procedimento ${i+1} <b>*</b></label>
+<button type="button" class="pick" data-pickproc="${i}">${p.cod?'<strong>'+esc(p.cod)+'</strong>'+esc(p.livre?'':p.desc):'<em>Busque pelo código CBHPM ou pelo nome</em>'}</button>
+${p.livre?`<label for="${pre}d-${i}">Descrição do procedimento</label><input id="${pre}d-${i}" data-pdesc="${i}" value="${esc(p.desc)}">`:''}
+<div class="row">
+<div><label for="${pre}q-${i}">Quantidade</label><input id="${pre}q-${i}" type="number" min="1" inputmode="numeric" data-pq="${i}" value="${esc(p.qtd)}"></div>
+<div><label for="${pre}l-${i}">Lado</label><select id="${pre}l-${i}" data-pl="${i}">${['Não se aplica','Direito','Esquerdo','Bilateral'].map(o=>`<option${o===p.lado?' selected':''}>${o}</option>`).join('')}</select></div>
+</div></div>`).join('');
+  $(PL[id].via).hidden=a.length<2;
+}
+for(const id of Object.keys(PL)){
+  const el=$(id),A=()=>PL[id].arr();
+  el.addEventListener('click',e=>{
+    const d=e.target.closest('[data-del]');if(d){A().splice(+d.dataset.del,1);renderProcs(id);return}
+    const p=e.target.closest('[data-pickproc]');if(p){const i=+p.dataset.pickproc;openSheet('cbhpm',v=>{Object.assign(A()[i],v);renderProcs(id)})}
+  });
+  const upd=e=>{const t=e.target,a=A();
+    if(t.dataset.pq)a[+t.dataset.pq].qtd=Math.max(1,parseInt(t.value)||1);
+    if(t.dataset.pdesc)a[+t.dataset.pdesc].desc=t.value;
+    if(t.dataset.pl)a[+t.dataset.pl].lado=t.value;
+  };
+  el.addEventListener('input',upd);el.addEventListener('change',upd);
+}
+const addProc=id=>{const a=PL[id].arr();a.push(newProc());renderProcs(id);openSheet('cbhpm',v=>{Object.assign(a[a.length-1],v);renderProcs(id)})};
+$('add-proc').onclick=()=>addProc('procs');
+$('op-add-proc').onclick=()=>addProc('op-procs');
+
+/* ---------- busca (folha de seleção) ---------- */
+let shKind=null,shCb=null;
+const TIT={conv:'Convênio',hosp:'Hospital',cid:'CID principal',cid2:'CID secundário',cbhpm:'Procedimento CBHPM'};
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick;
+  openSheet(k,v=>{if(k==='conv'||k==='hosp')S[k]=v;else S[k]=v;fill()})});
+function openSheet(kind,cb){
+  shKind=kind;shCb=cb;$('sh-t').textContent=TIT[kind];$('sh-q').value='';
+  $('sh-q').placeholder=kind==='conv'||kind==='hosp'?'Digite o nome':'Digite o código ou o nome';
+  $('sheet').hidden=false;document.body.style.overflow='hidden';
+  renderSheet();setTimeout(()=>$('sh-q').focus(),50);
+}
+function closeSheet(){$('sheet').hidden=true;document.body.style.overflow='';shKind=null}
+$('sh-x').onclick=closeSheet;
+addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('sheet').hidden)closeSheet()});
+$('sh-q').addEventListener('input',()=>renderSheet());
+let shItems=[];
+function renderSheet(){
+  const q=$('sh-q').value.trim(),nq=norm(q),toks=nq.split(/\s+/).filter(Boolean),qd=q.replace(/\D/g,'');
+  const ul=$('sh-list');let items=[],extra='';
+  const hit=n=>toks.every(t=>n.includes(t.replace('.','')) || n.includes(t));
+  if(shKind==='cid'||shKind==='cid2'){
+    if(!CID){ul.innerHTML='<li class="more">Carregando a tabela CID-10…</li>';loadCid().then(()=>shKind&&renderSheet()).catch(()=>{ul.innerHTML='<li class="more">Não foi possível carregar a tabela CID-10.</li>'});return}
+    if(!toks.length){ul.innerHTML='<li class="more">Digite o código (ex.: K80.2) ou parte do nome (ex.: colelitíase). A tabela tem '+CID.length.toLocaleString('pt-BR')+' códigos.</li>';shItems=[];return}
+    const qc=nq.replace('.','');
+    items=CID.filter(x=>hit(x.n)).sort((a,b)=>(b.c.replace('.','').toLowerCase().startsWith(qc))-(a.c.replace('.','').toLowerCase().startsWith(qc))).map(x=>({c:x.c,d:x.d}));
+  }else if(shKind==='cbhpm'){
+    items=L.cbhpm.map(([c,d])=>({c,d})).filter(x=>!toks.length||hit(norm(x.c+' '+x.d)));
+    if(/^\d{8}$/.test(qd)&&!items.some(x=>x.c===qd))extra=`<li><button type="button" data-free="${qd}"><code>${qd}</code><span>Usar este código e escrever a descrição</span></button></li>`;
+  }else{
+    const src=shKind==='conv'?L.convenios:L.hospitais;
+    items=src.filter(x=>!toks.length||hit(norm(x))).map(x=>({c:'',d:x}));
+    if(q&&!src.some(x=>norm(x)===nq))extra=`<li><button type="button" data-other="1"><code>Outro</code><span>Usar “${esc(q)}”</span></button></li>`;
+  }
+  shItems=items.slice(0,120);
+  ul.innerHTML=shItems.map((x,i)=>`<li><button type="button" data-i="${i}">${x.c?`<code>${esc(x.c)}</code>`:''}<span>${esc(x.d)}</span></button></li>`).join('')+
+    extra+(items.length>120?`<li class="more">Mostrando 120 de ${items.length}. Digite mais para filtrar.</li>`:'')+
+    (!items.length&&!extra?'<li class="more">Nada encontrado.'+(shKind==='cbhpm'?' Digite o código de 8 dígitos para usar um código que não está na lista.':'')+'</li>':'')+
+    (shKind==='cbhpm'&&!toks.length?'<li class="more">Lista inicial com os códigos que já apareceram nos pedidos da cooperativa. Digite um código de 8 dígitos para usar outro.</li>':'');
+}
+$('sh-list').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b)return;const cb=shCb,k=shKind;
+  let v;
+  if(b.dataset.free)v={cod:b.dataset.free,desc:'',livre:true};
+  else if(b.dataset.other)v=$('sh-q').value.trim();
+  else{const x=shItems[+b.dataset.i];v=k==='cbhpm'?{cod:x.c,desc:x.d,livre:false}:(k==='cid'||k==='cid2')?{c:x.c,d:x.d}:x.d}
+  closeSheet();cb&&cb(v);
+});
+
+/* ---------- arquivos ---------- */
+const FL={files:()=>files,'op-files':()=>opFiles};
+function renderFiles(id='files'){
+  $(id).innerHTML=FL[id]().map((x,i)=>`<figure>${x.u?`<img src="${x.u}" alt="">`:`<span>${esc(x.f.name)}</span>`}<button type="button" data-rm="${i}" aria-label="Remover">×</button></figure>`).join('');
+}
+for(const [inp,id] of [['arq','files'],['op-arq','op-files']]){
+  $(inp).addEventListener('change',e=>{
+    for(const f of e.target.files)FL[id]().push({f,u:f.type.startsWith('image/')?URL.createObjectURL(f):''});
+    e.target.value='';renderFiles(id);
+  });
+  $(id).addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const x=FL[id]().splice(+b.dataset.rm,1)[0];x.u&&URL.revokeObjectURL(x.u);renderFiles(id)});
+}
+async function uploadAll(list,prog){
+  const out=[];
+  if(list.length&&!assets)throw new Error('O envio de arquivos não está liberado para a sua conta. Peça à equipe para liberar seu acesso como Colaborador');
+  for(let i=0;i<list.length;i++){
+    prog.textContent=`Enviando arquivo ${i+1} de ${list.length}…`;
+    const f=list[i].f,b=await shrink(f);
+    const r=await assets.upload(b instanceof File?b:new File([b],f.name.replace(/\.\w+$/,'')+'.jpg',{type:'image/jpeg'}));
+    out.push({id:r.id,nome:f.name,tipo:r.contentType||b.type});
+  }
+  return out;
+}
+async function shrink(f){
+  if(!f.type.startsWith('image/')||f.type==='image/gif')return f;
+  try{
+    const bmp=await createImageBitmap(f);const m=1800,r=Math.min(1,m/Math.max(bmp.width,bmp.height));
+    const c=document.createElement('canvas');c.width=Math.round(bmp.width*r);c.height=Math.round(bmp.height*r);
+    c.getContext('2d').drawImage(bmp,0,0,c.width,c.height);
+    const b=await new Promise(res=>c.toBlob(res,'image/jpeg',.82));
+    return b&&b.size<f.size?b:f;
+  }catch{return f}
+}
+
+/* ---------- validação e envio ---------- */
+function problems(){
+  const p=[],cpf=S.pac.cpf.replace(/\D/g,'');
+  if(!S.med.nome.trim())p.push(['s-med','Seu nome']);
+  if(!S.med.crm.trim())p.push(['s-med','CRM']);
+  if(!S.pac.nome.trim())p.push(['s-pac','Nome do paciente']);
+  if(!cpfOk(cpf))p.push(['s-pac','CPF válido do paciente']);
+  if(!S.conv)p.push(['s-pac','Convênio']);
+  if(!S.hosp)p.push(['s-cir','Hospital']);
+  if(!S.cid)p.push(['s-cid','CID principal']);
+  if(!S.procs.some(x=>x.cod))p.push(['s-proc','Pelo menos um procedimento']);
+  if(S.procs.some(x=>x.livre&&!x.desc.trim()))p.push(['s-proc','Descrição do procedimento com código digitado']);
+  if(!S.tecnica)p.push(['s-proc','Técnica / via de acesso']);
+  if(S.procs.filter(x=>x.cod).length>1&&!S.mesmaVia)p.push(['s-proc','Se os procedimentos são pela mesma via']);
+  const u=S.modo==='urgencia';
+  if(!u&&!S.indic.trim())p.push(['s-ind','Indicação clínica']);
+  if(u&&!S.urg.data)p.push(['s-urg','Data da cirurgia']);
+  if(u&&!S.urg.declaro)p.push(['s-urg','Declaração de que a cirurgia foi realizada']);
+  return p;
+}
+const pad=n=>String(n).padStart(2,'0');
+function protocolo(d){return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}-${Math.random().toString(36).slice(2,5).toUpperCase()}`}
+$('f').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p=problems(),box=$('errs');
+  if(p.length){box.hidden=false;box.innerHTML='<strong>Falta preencher:</strong><ul>'+p.map(x=>'<li>'+esc(x[1])+'</li>').join('')+'</ul>';box.scrollIntoView({behavior:'smooth',block:'start'});return}
+  box.hidden=true;
+  if(!db||!uid){$('nodb').hidden=false;$('nodb').scrollIntoView({behavior:'smooth'});return}
+  const btn=$('enviar');btn.disabled=true;
+  try{
+    const anexos=await uploadAll(files,$('prog'));
+    $('prog').textContent='Salvando relatório…';
+    const now=new Date(),prot=protocolo(now),id='r'+now.getTime();
+    const doc={protocolo:prot,criadoEm:now.toISOString(),medicoId:uid,
+      medico:{nome:S.med.nome.trim(),crm:S.med.crm.trim()},
+      paciente:{nome:S.pac.nome.trim(),cpf:S.pac.cpf,nascimento:S.pac.nasc,telefone:S.pac.tel,carteirinha:S.pac.cart},
+      convenio:S.conv,hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,
+      cid:S.cid,cid2:S.cid2||null,
+      procedimentos:S.procs.filter(x=>x.cod).map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre})),
+      tecnica:S.tecnica,mesmaVia:S.procs.filter(x=>x.cod).length>1?S.mesmaVia:'Único procedimento',
+      opme:S.opme==='Sim'?(S.opmeDesc.trim()||'Sim, sem descrição'):'Não',
+      indicacao:S.indic.trim(),observacoes:S.obs.trim(),anexos,status:'Enviado',statusNota:'',statusEm:now.toISOString(),tipo:S.modo};
+    if(S.modo==='urgencia'){const g=S.urg;
+      Object.assign(doc,{carater:'Urgência',dataCirurgia:g.data,status:'Cirurgia realizada',
+        realizada:{data:g.data,inicio:g.inicio,fim:g.fim,carater:'Urgência',procedimentos:doc.procedimentos,tecnica:doc.tecnica,mesmaVia:doc.mesmaVia,
+          aux1:g.aux1.trim(),aux1crm:g.aux1crm.trim(),aux2:g.aux2.trim(),aux2crm:g.aux2crm.trim(),anest:g.anest.trim(),anestTipo:g.anestTipo,
+          opme:doc.opme,destino:g.destino,declaracao:true,obs:'',anexos:[],registradoEm:now.toISOString()}})}
+    $('done-t').textContent=S.modo==='urgencia'?'Cirurgia de urgência enviada':'Relatório enviado';
+    PROF={...PROF,nome:doc.medico.nome,crm:doc.medico.crm,atualizadoEm:now.toISOString()};
+    await db.doc('relatorios/'+uid).set(PROF);
+    if(admin)regMed(doc.medico.crm,doc.medico.nome);
+    await db.doc(`relatorios/${uid}/itens/${id}`).set(doc);
+    const med={...S.med};
+    files.forEach(x=>x.u&&URL.revokeObjectURL(x.u));files=[];renderFiles();
+    S=blank();S.med=med;fill();
+    $('prot').textContent=prot;$('f').hidden=true;$('done').hidden=false;$('prog').textContent='';scrollTo(0,0);
+  }catch(err){
+    $('prog').textContent='';box.hidden=false;
+    box.textContent='Não foi possível enviar: '+(err?.message||err?.code||'erro desconhecido')+'. Nada foi perdido; tente de novo.';
+    box.scrollIntoView({behavior:'smooth'});
+  }finally{btn.disabled=false}
+});
+$('outro').onclick=()=>{$('done').hidden=true;$('f').hidden=false;scrollTo(0,0)};
+
+/* ---------- cirurgia realizada ---------- */
+const hoje=()=>{const d=new Date();return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`};
+function fillOp(){
+  document.querySelectorAll('[data-r]').forEach(e=>{if(e.type==='checkbox')e.checked=!!R[e.dataset.r];else e.value=R[e.dataset.r]??''});
+  document.querySelectorAll('[data-rseg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(R[g.dataset.rseg]===b.dataset.v))));
+  $('op-opme-wrap').hidden=R.opme!=='Sim';
+  $('op-resumo').innerHTML=`<strong>${esc(R.paciente)}</strong><br>${esc(R.convenio)} · ${esc(R.hospital)} · protocolo ${esc(R.prot)}`;
+  renderProcs('op-procs');
+}
+const rv=e=>{const k=e.target.dataset?.r;if(k)R[k]=e.target.type==='checkbox'?e.target.checked:e.target.value};
+document.addEventListener('input',rv);document.addEventListener('change',rv);
+document.querySelectorAll('[data-rseg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R[g.dataset.rseg]=b.dataset.v;fillOp()}));
+function openOp(x){
+  const r=x.r,o=r.realizada||{};
+  R={id:x.id,prot:r.protocolo,paciente:r.paciente?.nome||'',convenio:r.convenio||'',hospital:r.hospital||'',
+    data:o.data||hoje(),inicio:o.inicio||'',fim:o.fim||'',carater:o.carater||r.carater||'Eletiva',
+    procs:(o.procedimentos||r.procedimentos||[]).map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado})),
+    tecnica:o.tecnica||r.tecnica||'',mesmaVia:o.mesmaVia||(r.mesmaVia==='Único procedimento'?'':r.mesmaVia)||'',
+    aux1:o.aux1||'',aux1crm:o.aux1crm||'',aux2:o.aux2||'',aux2crm:o.aux2crm||'',anest:o.anest||'',anestTipo:o.anestTipo||'',
+    opme:o.opme?(o.opme==='Não'?'Não':'Sim'):(r.opme&&r.opme!=='Não'?'Sim':'Não'),
+    opmeDesc:o.opme&&o.opme!=='Não'?o.opme:(r.opme&&r.opme!=='Não'&&!/^Sim, sem/.test(r.opme)?r.opme:''),
+    destino:o.destino||'Enfermaria / apartamento',declaro:!!o.declaracao,obs:o.obs||'',anexosAntigos:o.anexos||[]};
+  if(!R.procs.length)R.procs=[newProc()];
+  opFiles.forEach(f=>f.u&&URL.revokeObjectURL(f.u));opFiles=[];renderFiles('op-files');
+  $('op-errs').hidden=true;$('fo').hidden=false;$('op-done').hidden=true;
+  fillOp();showView('op');
+}
+function opProblems(){
+  const p=[],n=R.procs.filter(x=>x.cod).length;
+  if(!R.data)p.push('Data da cirurgia');
+  if(!n)p.push('Pelo menos um procedimento realizado');
+  if(R.procs.some(x=>x.livre&&!String(x.desc).trim()))p.push('Descrição do procedimento com código digitado');
+  if(!R.tecnica)p.push('Técnica / via de acesso');
+  if(n>1&&!R.mesmaVia)p.push('Se os procedimentos foram pela mesma via');
+  if(!R.declaro)p.push('Declaração de que a cirurgia foi realizada');
+  return p;
+}
+$('fo').addEventListener('submit',async e=>{
+  e.preventDefault();
+  const p=opProblems(),box=$('op-errs');
+  if(p.length){box.hidden=false;box.innerHTML='<strong>Falta preencher:</strong><ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';box.scrollIntoView({behavior:'smooth',block:'start'});return}
+  box.hidden=true;
+  if(!db||!uid){$('nodb').hidden=false;scrollTo(0,0);return}
+  const btn=$('op-enviar');btn.disabled=true;
+  try{
+    const novos=await uploadAll(opFiles,$('op-prog'));
+    $('op-prog').textContent='Salvando…';
+    const n=R.procs.filter(x=>x.cod).length,em=new Date().toISOString();
+    const realizada={data:R.data,inicio:R.inicio,fim:R.fim,carater:R.carater,
+      procedimentos:R.procs.filter(x=>x.cod).map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre})),
+      tecnica:R.tecnica,mesmaVia:n>1?R.mesmaVia:'Único procedimento',
+      aux1:R.aux1.trim(),aux1crm:R.aux1crm.trim(),aux2:R.aux2.trim(),aux2crm:R.aux2crm.trim(),anest:R.anest.trim(),anestTipo:R.anestTipo,
+      opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',
+      destino:R.destino,declaracao:true,obs:R.obs.trim(),anexos:[...(R.anexosAntigos||[]),...novos],registradoEm:em};
+    await db.doc(`relatorios/${uid}/itens/${R.id}`).update({realizada,status:'Cirurgia realizada',statusNota:'',statusEm:em});
+    opFiles.forEach(f=>f.u&&URL.revokeObjectURL(f.u));opFiles=[];renderFiles('op-files');
+    $('op-prot').textContent=R.prot;$('fo').hidden=true;$('op-done').hidden=false;$('op-prog').textContent='';scrollTo(0,0);
+    R={procs:[]};
+  }catch(err){
+    $('op-prog').textContent='';box.hidden=false;
+    box.textContent='Não foi possível salvar: '+(err?.message||err?.code||'erro desconhecido')+'. Nada foi perdido; tente de novo.';
+    box.scrollIntoView({behavior:'smooth'});
+  }finally{btn.disabled=false}
+});
+$('op-back').onclick=()=>showView('meus');
+$('op-volta').onclick=()=>showView('meus');
+
+/* ---------- cartões de relatório ---------- */
+function cardHTML(r,staff,key){
+  const pr=(r.procedimentos||[]).map(x=>`<li><strong>${esc(x.codigo)}</strong> ${esc(x.descricao)}${x.quantidade>1?' ('+esc(x.quantidade)+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+esc(x.lado):''}</li>`).join('');
+  const anx=list=>(list||[]).map(a=>/^[\w-]+$/.test(a.id||'')?`<a href="/_blob/${a.id}" target="_blank" rel="noopener">${String(a.tipo).startsWith('image/')?`<img src="/_blob/${a.id}" alt="" loading="lazy" style="width:72px;height:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)">`:esc(a.nome)}</a>`:'').join(' ');
+  const an=anx(r.anexos),o=r.realizada;
+  const opHTML=o?`<div class="box" style="margin:10px 0"><strong>Cirurgia realizada em ${esc(fmtD(o.data))}${o.inicio?' · '+esc(o.inicio)+(o.fim?'–'+esc(o.fim):''):''}</strong>
+<ul>${(o.procedimentos||[]).map(x=>`<li><strong>${esc(x.codigo)}</strong> ${esc(x.descricao)}${x.quantidade>1?' ('+esc(x.quantidade)+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+esc(x.lado):''}</li>`).join('')}</ul>
+<dl style="margin:6px 0 0"><dt>Técnica</dt><dd>${esc(o.tecnica)} · mesma via: ${esc(o.mesmaVia)}</dd><dt>Caráter</dt><dd>${esc(o.carater)}</dd>
+<dt>Auxiliares</dt><dd>${esc([o.aux1&&o.aux1+(o.aux1crm?' (CRM '+o.aux1crm+')':''),o.aux2&&o.aux2+(o.aux2crm?' (CRM '+o.aux2crm+')':'')].filter(Boolean).join('; ')||'—')}</dd>
+<dt>Anestesia</dt><dd>${esc([o.anest,o.anestTipo].filter(Boolean).join(' · ')||'—')}</dd><dt>OPME usado</dt><dd>${esc(o.opme)}</dd>
+<dt>Destino</dt><dd>${esc(o.destino)}</dd><dt>Declaração</dt><dd>${o.declaracao?'Médico declarou a realização':'—'}</dd>${o.obs?`<dt>Observações</dt><dd>${esc(o.obs)}</dd>`:''}</dl>
+${anx(o.anexos)?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 0">${anx(o.anexos)}</div>`:''}</div>`:'';
+  const dt=r.criadoEm?new Date(r.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
+  return `<article class="card" data-key="${esc(key)}">
+<div style="display:flex;justify-content:space-between;gap:8px;align-items:start;flex-wrap:wrap"><h3>${esc(r.paciente?.nome)}</h3><span class="tag ${stCls(r.status)}">${esc(r.status)}</span></div>
+<div class="meta">${r.tipo==='urgencia'?'<strong>Urgência sem pedido prévio</strong> · ':''}${staff?esc(r.medico?.nome)+' · ':''}${esc(r.convenio)} · ${esc(r.hospital)} · ${esc(dt)} · protocolo ${esc(r.protocolo)}</div>
+${r.statusNota?`<p style="margin:4px 0 8px"><strong>Nota da equipe:</strong> ${esc(r.statusNota)}</p>`:''}
+${o&&r.tipo!=='urgencia'?`<p class="small" style="margin:0">Pedido:</p>`:''}<ul>${pr}</ul>
+${!staff?`<div class="toolbar"><button type="button" class="btn" data-op>${o?'Editar cirurgia realizada':'Informar cirurgia realizada'}</button></div>`:''}
+<details><summary>Ver tudo</summary>${opHTML}<dl>
+<dt>CPF</dt><dd>${esc(r.paciente?.cpf)}</dd>
+<dt>Nascimento</dt><dd>${esc(r.paciente?.nascimento)}</dd>
+<dt>Telefone</dt><dd>${esc(r.paciente?.telefone)}</dd>
+<dt>Carteirinha</dt><dd>${esc(r.paciente?.carteirinha)}</dd>
+<dt>Médico</dt><dd>${esc(r.medico?.nome)} · CRM ${esc(r.medico?.crm)}</dd>
+<dt>CID</dt><dd>${esc(r.cid?.c)} ${esc(r.cid?.d)}${r.cid2?'<br>'+esc(r.cid2.c)+' '+esc(r.cid2.d):''}</dd>
+<dt>Data prevista</dt><dd>${esc(r.dataCirurgia)}</dd>
+<dt>Regime</dt><dd>${esc(r.regime)} · ${esc(r.carater)}</dd>
+<dt>Técnica</dt><dd>${esc(r.tecnica)}</dd>
+<dt>Mesma via</dt><dd>${esc(r.mesmaVia)}</dd>
+<dt>OPME</dt><dd>${esc(r.opme)}</dd>
+<dt>Indicação</dt><dd>${esc(r.indicacao)}</dd>
+<dt>Observações</dt><dd>${esc(r.observacoes)}</dd>
+</dl>${an?`<div style="display:flex;flex-wrap:wrap;gap:8px;margin:8px 0">${an}</div>`:'<p class="small">Sem anexos.</p>'}
+${staff?`<div class="stat"><select data-st>${STATUS.map(s=>`<option${s===r.status?' selected':''}>${s}</option>`).join('')}</select><input data-nt placeholder="Nota para o médico (ex.: falta laudo)" value="${esc(r.statusNota)}"></div>
+<div class="toolbar"><button type="button" class="btn" data-save>Salvar status</button><button type="button" class="btn ghost" style="width:auto" data-copy>Copiar texto do relatório</button><span class="small" data-msg></span></div>`:''}
+</details></article>`;
+}
+function plain(r){
+  return [`RELATÓRIO CIRÚRGICO – protocolo ${r.protocolo}`,`Médico: ${r.medico?.nome} – CRM ${r.medico?.crm}`,
+  `Paciente: ${r.paciente?.nome} – CPF ${r.paciente?.cpf}${r.paciente?.nascimento?' – nasc. '+r.paciente.nascimento:''}`,
+  `Convênio: ${r.convenio}${r.paciente?.carteirinha?' – carteirinha '+r.paciente.carteirinha:''}`,`Hospital: ${r.hospital}`,
+  `Data prevista: ${r.dataCirurgia||'-'} – ${r.regime} – ${r.carater}`,`CID: ${r.cid?.c} ${r.cid?.d}${r.cid2?' | '+r.cid2.c+' '+r.cid2.d:''}`,
+  'Procedimentos:',...(r.procedimentos||[]).map(x=>`  ${x.codigo} ${x.descricao} – qtd ${x.quantidade}${x.lado!=='Não se aplica'?' – '+x.lado:''}`),
+  `Técnica: ${r.tecnica} – mesma via: ${r.mesmaVia}`,`OPME: ${r.opme}`,`Indicação: ${r.indicacao}`,r.observacoes?`Observações: ${r.observacoes}`:'',
+  ...(r.realizada?(o=>['','CIRURGIA REALIZADA',`Data: ${fmtD(o.data)}${o.inicio?' – '+o.inicio+(o.fim?' às '+o.fim:''):''} – ${o.carater}`,'Procedimentos realizados:',
+    ...(o.procedimentos||[]).map(x=>`  ${x.codigo} ${x.descricao} – qtd ${x.quantidade}${x.lado!=='Não se aplica'?' – '+x.lado:''}`),
+    `Técnica: ${o.tecnica} – mesma via: ${o.mesmaVia}`,o.aux1?`1º auxiliar: ${o.aux1}${o.aux1crm?' – CRM '+o.aux1crm:''}`:'',o.aux2?`2º auxiliar: ${o.aux2}${o.aux2crm?' – CRM '+o.aux2crm:''}`:'',
+    o.anest||o.anestTipo?`Anestesia: ${[o.anest,o.anestTipo].filter(Boolean).join(' – ')}`:'',`OPME usado: ${o.opme}`,`Destino: ${o.destino}`,o.declaracao?'O médico declara que a cirurgia foi realizada nesta data, com os procedimentos acima.':'',o.obs?`Observações: ${o.obs}`:''])(r.realizada):[])
+  ].filter((x,i,a)=>x!==''||a[i+1]==='CIRURGIA REALIZADA').join('\n');
+}
+const fmtD=d=>/^\d{4}-\d{2}-\d{2}$/.test(d||'')?d.split('-').reverse().join('/'):(d||'');
+const match=(r,q)=>!q||norm([r.paciente?.nome,r.convenio,r.hospital,r.protocolo,r.medico?.nome,r.paciente?.cpf].join(' ')).includes(norm(q));
+
+/* ---------- meus envios ---------- */
+let meus=[];
+function renderMeus(){
+  const q=$('q-meus').value,list=meus.filter(x=>match(x.r,q));
+  $('meus-list').innerHTML=list.length?list.map(x=>cardHTML(x.r,false,x.id)).join(''):'<p class="empty">'+(meus.length?'Nada encontrado.':'Você ainda não enviou relatórios por aqui.')+'</p>';
+}
+$('q-meus').addEventListener('input',renderMeus);
+$('meus-list').addEventListener('click',e=>{if(!e.target.closest('[data-op]'))return;const c=e.target.closest('.card');const x=meus.find(y=>y.id===c.dataset.key);if(x)openOp(x)});
+function watchMeus(){
+  $('meus-st').textContent='Carregando…';
+  const t=setTimeout(()=>$('meus-st').textContent='Ainda não foi possível carregar. Verifique a internet.',10000);
+  db.collection(`relatorios/${uid}/itens`).orderBy('criadoEm','desc').limit(200).onSnapshot(s=>{
+    if(!s.metadata.fromCache){clearTimeout(t);$('meus-st').textContent=''}
+    meus=s.docs.map(d=>({id:d.id,r:d.data()}));renderMeus();
+  },e=>{clearTimeout(t);$('meus-st').textContent='Não foi possível carregar seus envios ('+e.code+').'});
+}
+
+/* ---------- equipe ---------- */
+let eq=[];
+STATUS.forEach(s=>$('f-eq').insertAdjacentHTML('beforeend',`<option>${s}</option>`));
+function renderEq(){
+  const q=$('q-eq').value,f=$('f-eq').value,list=eq.filter(x=>match(x.r,q)&&(!f||x.r.status===f));
+  const open=new Set([...$('eq-list').querySelectorAll('details[open]')].map(d=>d.closest('.card').dataset.key));
+  $('eq-list').innerHTML=list.length?list.map(x=>cardHTML(x.r,true,x.path)).join(''):'<p class="empty">Nenhum relatório'+(eq.length?' com este filtro.':' recebido ainda.')+'</p>';
+  $('eq-list').querySelectorAll('.card').forEach(c=>{if(open.has(c.dataset.key))c.querySelector('details').open=true});
+  const n=s=>eq.filter(x=>x.r.status===s).length;
+  $('eq-st').textContent=`${eq.length} relatórios · ${n('Enviado')} novos · ${n('Pendência com o médico')} com pendência`;
+}
+async function loadEq(){
+  $('eq-st').textContent='Carregando…';
+  try{
+    const meds=await db.collection('relatorios').get();
+    for(const m of meds.docs){const v=m.data()||{};if(v.crm&&v.nome&&!MED[crmKey(v.crm)])await regMed(v.crm,v.nome)}
+    const all=await Promise.all(meds.docs.map(m=>db.collection(`relatorios/${m.id}/itens`).orderBy('criadoEm','desc').limit(300).get().then(s=>s.docs.map(d=>({path:`relatorios/${m.id}/itens/${d.id}`,r:d.data()})))));
+    eq=all.flat().sort((a,b)=>String(b.r.criadoEm).localeCompare(String(a.r.criadoEm)));renderEq();
+  }catch(e){$('eq-st').textContent='Não foi possível carregar ('+(e.code||e)+').'}
+}
+$('eq-ref').onclick=loadEq;$('q-eq').addEventListener('input',renderEq);$('f-eq').addEventListener('change',renderEq);
+$('eq-list').addEventListener('click',async e=>{
+  const c=e.target.closest('.card');if(!c)return;const x=eq.find(y=>y.path===c.dataset.key);if(!x)return;const msg=c.querySelector('[data-msg]');
+  if(e.target.closest('[data-copy]')){try{await navigator.clipboard.writeText(plain(x.r));msg.textContent='Copiado.'}catch{msg.textContent='Não foi possível copiar neste aparelho.'}}
+  if(e.target.closest('[data-save]')){
+    const st=c.querySelector('[data-st]').value,nt=c.querySelector('[data-nt]').value.trim(),em=new Date().toISOString();
+    msg.textContent='Salvando…';
+    try{await db.doc(x.path).update({status:st,statusNota:nt,statusEm:em});x.r={...x.r,status:st,statusNota:nt,statusEm:em};renderEq()}
+    catch(err){msg.textContent='Não salvou ('+(err.code||err)+').'}
+  }
+});
+
+/* ---------- abas ---------- */
+const TT={novo:['Novo relatório cirúrgico','Preencha no consultório. A equipe de faturamento da Coopercolo recebe na hora.'],meus:['Meus envios','Os relatórios que você mandou e em que pé está cada um.'],eq:['Fila da equipe','Todos os relatórios recebidos dos cooperados, para conferir e dar andamento.']};
+TT.op=['Cirurgia realizada','Informe que operou e quais códigos fez. Os dados do pedido já vêm preenchidos.'];
+let eqLoaded=false,cur='novo';
+function showView(t){
+  cur=t;const tab=t==='op'?'meus':t;
+  document.querySelectorAll('[data-tab]').forEach(x=>x.dataset.tab===tab?x.setAttribute('aria-current','page'):x.removeAttribute('aria-current'));
+  ['novo','meus','eq','op'].forEach(v=>$('v-'+v).hidden=v!==t);
+  $('ttl').textContent=TT[t][0];$('sub').textContent=TT[t][1];scrollTo(0,0);
+  if(t==='eq'&&!eqLoaded&&db){eqLoaded=true;loadEq()}
+}
+document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(b)showView(b.dataset.tab)});
+
+/* ---------- CRM -> nome ---------- */
+let MED={},PROF={};
+const crmKey=v=>String(v||'').replace(/\D/g,'').replace(/^0+/,'');
+async function loadMed(){try{const s=await db.collection('medicos').get();MED={};s.docs.forEach(d=>{const v=d.data();if(v&&v.nome)MED[d.id]=v.nome});$('cad-st').textContent=Object.keys(MED).length+' médicos cadastrados.'}catch{}}
+document.addEventListener('input',e=>{
+  const t=e.target,id=t.dataset?.crmfor;if(!id)return;
+  const nm=MED[crmKey(t.value)],el=$(id);
+  if(id==='med-nome'){const k=crmKey(t.value);$('crm-hint').textContent=!k?'Digite o CRM e o nome aparece sozinho. Fica guardado para os próximos relatórios.':nm?'CRM encontrado no cadastro da cooperativa.':(k.length>=4?'CRM ainda não está no cadastro: escreva seu nome. Depois do primeiro envio, a equipe passa a ter seu CRM.':'')}
+  if(nm&&(!el.value.trim()||el.dataset.auto==='1')){el.value=nm;el.dataset.auto='1';el.dispatchEvent(new Event('input',{bubbles:true}))}
+});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset?.auto==='1'&&!e.isTrusted)return;if(t.dataset?.auto&&e.isTrusted)t.dataset.auto=''},true);
+$('cad-ok').onclick=async()=>{
+  const lines=$('cad-txt').value.split(/\n/).map(l=>l.trim()).filter(Boolean),ok=[],bad=[];
+  for(const l of lines){const m=l.match(/^\D*?(\d[\d.\-\/]*)\s*[;,\t|-]?\s*(.+)$/)||l.match(/^(.+?)\s*[;,\t|]\s*\D*?(\d[\d.\-\/]*)\s*$/);
+    if(!m){bad.push(l);continue}
+    let a=m[1],b=m[2];if(/\d/.test(b)&&!/\d/.test(a)){[a,b]=[b,a]}
+    const k=crmKey(a),n=b.replace(/^[;,\t|\s-]+/,'').trim();if(k&&n)ok.push([k,n]);else bad.push(l)}
+  if(!ok.length){$('cad-msg').textContent='Nenhuma linha reconhecida. Use: CRM; nome';return}
+  $('cad-ok').disabled=true;
+  try{for(let i=0;i<ok.length;i++){$('cad-msg').textContent=`Salvando ${i+1} de ${ok.length}…`;await db.doc('medicos/'+ok[i][0]).set({crm:ok[i][0],nome:ok[i][1]})}
+    $('cad-msg').textContent=`${ok.length} importados.`+(bad.length?` ${bad.length} linhas não reconhecidas: ${bad.slice(0,3).join(' | ')}`:'');$('cad-txt').value='';await loadMed()}
+  catch(err){$('cad-msg').textContent='Parou com erro ('+(err.code||err)+'). Os anteriores foram salvos.'}
+  finally{$('cad-ok').disabled=false}
+};
+
+/* ---------- cadastro automático (equipe) ---------- */
+async function regMed(crm,nome){const k=crmKey(crm);if(!k||!nome||MED[k]===nome&&k)return;if(MED[k])return;
+  try{await db.doc('medicos/'+k).set({crm:k,nome});MED[k]=nome;$('cad-st').textContent=Object.keys(MED).length+' médicos cadastrados.'}catch{}}
+
+/* ---------- modelos ---------- */
+let MODS=[],modDel=false;
+const MODKEYS=['regime','carater','cid','cid2','procs','tecnica','mesmaVia','opme','opmeDesc','indic','obs'];
+function renderMods(){
+  $('mod-list').innerHTML=MODS.map(m=>`<button type="button" data-mod="${esc(m.id)}"${modDel?' style="border-color:var(--bad);color:var(--bad)"':''}>${modDel?'× ':''}${esc(m.nome)}</button>`).join('');
+  $('mod-hint').hidden=!!MODS.length;$('mod-edit').hidden=!MODS.length;
+  $('mod-edit').textContent=modDel?'Pronto':'Excluir modelos';
+}
+$('mod-edit').onclick=()=>{modDel=!modDel;renderMods()};
+$('mod-list').addEventListener('click',async e=>{
+  const b=e.target.closest('[data-mod]');if(!b)return;const m=MODS.find(x=>x.id===b.dataset.mod);if(!m)return;
+  if(modDel){b.disabled=true;try{await db.doc(`relatorios/${uid}/modelos/${m.id}`).delete()}catch{b.disabled=false}return}
+  const d=JSON.parse(JSON.stringify(m.dados||{}));
+  for(const k of MODKEYS)if(k in d)S[k]=d[k];
+  if(!Array.isArray(S.procs)||!S.procs.length)S.procs=[newProc()];
+  fill();$('mod-msg').textContent='';
+  $('mod-applied').hidden=false;$('mod-applied').textContent=`Modelo “${m.nome}” aplicado. Confira e preencha os dados do paciente e o convênio.`;
+});
+function watchMods(){
+  db.collection(`relatorios/${uid}/modelos`).orderBy('nome').limit(200).onSnapshot(s=>{
+    MODS=s.docs.map(d=>({id:d.id,...d.data()}));renderMods();
+    if(!MODS.length){$('mod-hint').textContent='Você ainda não tem modelos. Preencha um relatório e toque em “Salvar como modelo”, no fim da página.'}
+  },()=>{});
+}
+$('mod-save').onclick=()=>{$('mod-box').hidden=false;$('mod-msg').textContent='';$('mod-nome').focus()};
+$('mod-cancel').onclick=()=>{$('mod-box').hidden=true};
+$('mod-ok').onclick=async()=>{
+  const nome=$('mod-nome').value.trim();
+  if(!nome){$('mod-msg').textContent='Dê um nome ao modelo.';return}
+  if(!S.cid&&!S.procs.some(x=>x.cod)){$('mod-msg').textContent='Preencha pelo menos o CID ou um procedimento antes de salvar o modelo.';return}
+  if(!db||!uid){$('mod-msg').textContent='Abra pelo Claude com sua conta para salvar modelos.';return}
+  const dados={};for(const k of MODKEYS)dados[k]=JSON.parse(JSON.stringify(S[k]??null));
+  const ex=MODS.find(m=>norm(m.nome)===norm(nome));
+  try{await db.doc(`relatorios/${uid}/modelos/${ex?ex.id:'m'+Date.now()}`).set({nome,dados,salvoEm:new Date().toISOString()});
+    $('mod-box').hidden=true;$('mod-nome').value='';$('mod-msg').textContent=(ex?'Modelo atualizado: ':'Modelo salvo: ')+nome+'. Ele aparece no topo do formulário.'}
+  catch(err){$('mod-msg').textContent='Não foi possível salvar ('+(err.code||err)+').'}
+};
+
+/* ---------- início ---------- */
+function start(d){
+  if(d&&d.S&&d.S.pac)S=Object.assign(blank(),d.S);
+  fill();
+  if(d&&d.R&&d.R.id&&Array.isArray(d.R.procs)){R=d.R;if(d.cur==='op'){$('fo').hidden=false;$('op-done').hidden=true;fillOp();showView('op')}}
+  window.claude?.hot?.snapshot?.(()=>({S,R,cur}));
+  (async()=>{
+    try{[db,user]=await Promise.all([claude.use('db'),claude.use('user')])}catch{}
+    if(!db||!user){$('nodb').hidden=false;return}
+    uid=await user.id();
+    if(!uid){$('nodb').hidden=false;return}
+    try{assets=await claude.use('assets')}catch{}
+    admin=!!(await user.canEdit());
+    $('tab-eq').hidden=!admin;
+    try{const p=await db.doc('relatorios/'+uid).get();if(p.exists){PROF={...p.data()};if(!S.med.nome){S.med={nome:PROF.nome||'',crm:PROF.crm||''};fill()}}}catch{}
+    watchMeus();watchMods();loadMed();
+  })();
+}
+const h=window.claude?.hot;
+h?.ready?h.ready(start):start(h?.data??{});
+}
+</script>
 </body>
 </html>
