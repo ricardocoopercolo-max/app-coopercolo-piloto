@@ -1,5 +1,5 @@
 {
-const VERSAO='piloto 0.2 (22/12/2026)';
+const VERSAO='piloto 0.3 (23/12/2026)';
 const CAD='cadastro@coopercolo.com.br';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,7 +19,7 @@ try{const t=localStorage.getItem(KEY);if(t)DB=Object.assign(DB,JSON.parse(t))}ca
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch{return false}};
 const anexosMem={}; // arquivos ficam só na memória até fechar a página
 
-const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],tecnica:'',mesmaVia:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',anest:'',anestTipo:'',destino:'Enfermaria / apartamento',declaro:false}});
+const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],tecnica:'',mesmaVia:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
 let S=blank(),R={procs:[]},files=[],opFiles=[],L={cbhpm:[],hospitais:[],convenios:[]},CID=null,COOP=[],MED={},cur='novo';
 S.med={nome:DB.perfil.nome||'',crm:DB.perfil.crm||''};
 
@@ -183,6 +183,8 @@ const auxOut=o=>{const r={equipe:[]};AUXN.forEach(n=>{const nm=String(o['aux'+n]
 const auxList=o=>AUXN.filter(n=>o['aux'+n]||o['aux'+n+'crm']).map(n=>{const nm=o['aux'+n]||'',cr=o['aux'+n+'crm']||'',c=o['aux'+n+'coop']??(MED[crmKey(cr)]?true:null);
   return {f:n+'º auxiliar',nome:nm,crm:cr,sit:c===false?'Não cooperado':c?'Cooperado':'—',t:(nm||'Sem nome')+' · '+(cr?'CRM '+cr:'CRM não informado')+(c===false?' · não cooperado':'')}});
 const auxFalta=o=>AUXN.filter(n=>o['aux'+n+'coop']===false&&!String(o['aux'+n]||'').trim()).map(n=>`Nome do ${n}º auxiliar (digitado à mão)`);
+const rateioTxt=o=>o.rateio===true?'Sim: ratear os honorários entre os componentes da equipe acima.':o.rateio===false&&auxList(o).length?'Não solicitado pelo médico.':'';
+const rateioFalta=o=>o.rateio&&!auxList(o).length?['Pelo menos um auxiliar, para ratear os honorários']:[];
 const auxLbl=(o,n)=>{const nm=o['aux'+n]||'',cr=o['aux'+n+'crm']||'';return nm||cr?`<strong>${esc(nm||'Sem nome')}</strong><em>${cr?'CRM '+esc(cr):'CRM não informado'}</em>`:'<em>Digite parte do nome ou do CRM</em>'};
 function renderAux(w){const o=AUXO[w]();
   $(AUXE[w]).innerHTML=AUXN.map(n=>{const nc=o['aux'+n+'coop']===false,has=o['aux'+n]||o['aux'+n+'crm'];
@@ -230,7 +232,7 @@ async function pdfBlob(r){
     const rows=[['Cirurgião',r.medico?.nome||'',r.medico?.crm||'','Cooperado'],...auxList(o).map(a=>[a.f,a.nome||'Sem nome',a.crm||'não informado',a.sit])],cw=[30,82,28,38];
     need(14);d.setFillColor('#5C887C');d.rect(M,y-5,CW,7.5,'F');fn('bold',10);tc('#FFFFFF');let x=M+2;['Função','Nome','CRM','Situação'].forEach((h,i)=>{d.text(h,x,y);x+=cw[i]});y+=7.5;
     rows.forEach((a,i)=>{fn('normal',10.5);const nl=d.splitTextToSize(String(a[1]),cw[1]-3),h=Math.max(7.5,nl.length*5+2.5);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y-5,CW,h,'F')}tc('#222222');let x=M+2;[a[0],nl,a[2],a[3]].forEach((t,j)=>{d.text(t,x,y);x+=cw[j]});y+=h});
-    y+=2;row('Anestesia',[o.anest,o.anestTipo].filter(Boolean).join(' · '));row('OPME usado',o.opme);row('Destino',o.destino);
+    y+=2;row('Rateio na folha',rateioTxt(o));row('OPME usado',o.opme);row('Destino',o.destino);
     row('Declaração',o.declaracao?'O médico declara que realizou a cirurgia nesta data, com os procedimentos informados acima.':'');row('Observações',o.obs)}
   const n=d.getNumberOfPages(),hj=new Date().toLocaleDateString('pt-BR');
   for(let i=1;i<=n;i++){d.setPage(i);d.setFillColor('#D1EAE3');d.rect(0,H-10,210,10,'F');fn('normal',8.5);tc('#3F6891');d.text('Coopercolo · gerado em '+hj+' · app piloto',M,H-4);d.text(`Página ${i} de ${n}`,210-M,H-4,{align:'right'})}
@@ -281,7 +283,7 @@ function plain(r){
   ...(r.realizada?(o=>['','CIRURGIA REALIZADA',`Data: ${fmtD(o.data)}${o.inicio?' – '+o.inicio+(o.fim?' às '+o.fim:''):''} – ${o.carater}`,'Procedimentos realizados:',
     ...(o.procedimentos||[]).map(x=>`  ${x.codigo} ${x.descricao} – qtd ${x.quantidade}${x.lado!=='Não se aplica'?' – '+x.lado:''}`),
     `Técnica: ${o.tecnica} – mesma via: ${o.mesmaVia}`,...auxList(o).map(a=>a.f+': '+a.t),
-    o.anest||o.anestTipo?`Anestesia: ${[o.anest,o.anestTipo].filter(Boolean).join(' – ')}`:'',`OPME usado: ${o.opme}`,`Destino: ${o.destino}`,o.declaracao?'O médico declara que a cirurgia foi realizada nesta data, com os procedimentos acima.':'',o.obs?`Observações: ${o.obs}`:''])(r.realizada):[])
+    rateioTxt(o)?`Rateio na folha: ${rateioTxt(o)}`:'',`OPME usado: ${o.opme}`,`Destino: ${o.destino}`,o.declaracao?'O médico declara que a cirurgia foi realizada nesta data, com os procedimentos acima.':'',o.obs?`Observações: ${o.obs}`:''])(r.realizada):[])
   ].filter((x,i,a)=>x!==''||a[i+1]==='CIRURGIA REALIZADA').join('\n');
 }
 const assunto=r=>{const tipo=r.realizada?(r.tipo==='urgencia'?'Cirurgia de urgência realizada':'Cirurgia realizada'):'Pedido de autorização';
@@ -312,9 +314,17 @@ async function gravarNuvem(r,st){
     const an=anexosMem[r.protocolo]||[],pdfs=(await montaArquivos(r)).slice(0,an.length?-an.length:undefined);
     await Nuvem.gravar(JSON.parse(JSON.stringify(r)),pdfs,an);
     if(!x||(x.r.realizada?.registradoEm||x.r.criadoEm)===v)nota({em:new Date().toISOString(),v});
-    if(st)st.textContent='Gravado no sistema da cooperativa.';
+    if(st){st.textContent='Gravado no sistema da cooperativa.';if(st.id==='nuvem-st'&&ultimo?.protocolo===r.protocolo){$('ok-box').hidden=false;st.textContent=''}}
   }catch(e){if(st)st.textContent='Ainda não gravado no sistema da cooperativa: '+(e?.message||e)+'. O relatório está guardado neste celular; tente de novo em “Meus envios”.'}
   finally{gravando.delete(r.protocolo);if(cur==='meus')renderMeus();renderConta()}
+}
+async function sincModelos(){
+  if(!Nuvem.sessao)return;
+  try{
+    for(const m of DB.modelos.filter(m=>!m.nv)){m.id=await Nuvem.salvarModelo(m.nome,m.dados);m.nv=true}
+    const l=await Nuvem.modelos();if(!Nuvem.sessao)return;
+    DB.modelos=[...l.map(m=>({...m,nv:true})),...DB.modelos.filter(m=>!m.nv)];save();renderMods();
+  }catch{/* sem internet: ficam neste celular e sobem na próxima vez */}
 }
 async function gravarPendentes(){for(const x of [...DB.envios])if(x.r.nuvem?.pend&&meuCrm(x.r))await gravarNuvem(x.r,null)}
 function renderConta(){
@@ -327,11 +337,11 @@ function usaLogin(){const u=Nuvem.sessao;if(u){S.med={nome:u.nome,crm:u.crm};fil
 $('conta-abrir').onclick=()=>{$('conta-f').hidden=!$('conta-f').hidden;if(!$('conta-f').hidden)$('conta-email').focus()};
 $('conta-f').addEventListener('submit',async e=>{
   e.preventDefault();const b=$('conta-go'),m=$('conta-msg');b.disabled=true;m.textContent='Entrando…';
-  try{await Nuvem.entrar($('conta-email').value,$('conta-senha').value);$('conta-senha').value='';$('conta-f').hidden=true;m.textContent='';usaLogin();renderMeus();gravarPendentes()}
+  try{await Nuvem.entrar($('conta-email').value,$('conta-senha').value);$('conta-senha').value='';$('conta-f').hidden=true;m.textContent='';usaLogin();renderMeus();gravarPendentes();sincModelos()}
   catch(err){m.textContent=err?.message||String(err)}finally{b.disabled=false}
 });
-$('conta-sair').onclick=async()=>{await Nuvem.sair();renderConta();crmCheck();renderMeus()};
-addEventListener('online',()=>gravarPendentes());
+$('conta-sair').onclick=async()=>{await Nuvem.sair();DB.modelos=DB.modelos.filter(m=>!m.nv);save();renderMods();renderConta();crmCheck();renderMeus()};
+addEventListener('online',()=>{gravarPendentes();sincModelos()});
 
 async function enviar(r,st){
   st.textContent='Gerando os PDFs…';
@@ -366,7 +376,7 @@ function problems(){
   if(!u&&!S.indic.trim())p.push('Indicação clínica');
   if(u&&!S.urg.data)p.push('Data da cirurgia');
   if(u&&!S.urg.declaro)p.push('Declaração de que a cirurgia foi realizada');
-  if(u)p.push(...auxFalta(S.urg));
+  if(u)p.push(...auxFalta(S.urg),...rateioFalta(S.urg));
   return p;
 }
 function protocolo(d){return `${String(d.getFullYear()).slice(2)}${pad(d.getMonth()+1)}${pad(d.getDate())}-${pad(d.getHours())}${pad(d.getMinutes())}-${Math.random().toString(36).slice(2,5).toUpperCase()}`}
@@ -389,7 +399,7 @@ $('f').addEventListener('submit',async e=>{
     if(S.modo==='urgencia'){const g=S.urg;
       Object.assign(doc,{carater:'Urgência',dataCirurgia:g.data,status:'Cirurgia realizada',
         realizada:{data:g.data,inicio:g.inicio,fim:g.fim,carater:'Urgência',procedimentos:doc.procedimentos,tecnica:doc.tecnica,mesmaVia:doc.mesmaVia,
-          ...auxOut(g),anest:g.anest.trim(),anestTipo:g.anestTipo,opme:doc.opme,destino:g.destino,declaracao:true,obs:'',registradoEm:now.toISOString()}})}
+          ...auxOut(g),rateio:!!g.rateio,opme:doc.opme,destino:g.destino,declaracao:true,obs:'',registradoEm:now.toISOString()}})}
     anexosMem[prot]=await prepArquivos(files,$('prog'));
     DB.perfil={nome:doc.medico.nome,crm:doc.medico.crm};
     DB.envios.unshift({r:doc});
@@ -402,7 +412,7 @@ $('f').addEventListener('submit',async e=>{
   }catch(err){$('prog').textContent='';box.hidden=false;box.textContent='Não foi possível gerar: '+(err?.message||err)+'. Nada foi perdido; tente de novo.';box.scrollIntoView({behavior:'smooth'})}
   finally{btn.disabled=false}
 });
-function enviarJa(r){const st=$('share-st');$('nuvem-st').textContent='';gravarNuvem(r,$('nuvem-st'));enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
+function enviarJa(r){const st=$('share-st');$('nuvem-st').textContent='';$('ok-box').hidden=true;$('dm-msg').textContent='';gravarNuvem(r,$('nuvem-st'));enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
 loadJs().catch(()=>{});loadLogo();
 $('done-share').onclick=async()=>{const b=$('done-share');b.disabled=true;try{await enviar(ultimo,$('share-st'))}catch(e){$('share-st').textContent='Não foi possível: '+(e?.message||e)}finally{b.disabled=false}};
 $('outro').onclick=()=>{$('done').hidden=true;$('f').hidden=false;scrollTo(0,0)};
@@ -424,7 +434,7 @@ function openOp(x){
     data:o.data||hoje(),inicio:o.inicio||'',fim:o.fim||'',carater:o.carater||r.carater||'Eletiva',
     procs:(o.procedimentos||r.procedimentos||[]).map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado})),
     tecnica:o.tecnica||r.tecnica||'',mesmaVia:o.mesmaVia||(r.mesmaVia==='Único procedimento'?'':r.mesmaVia)||'',
-    ...auxIn(o),anest:o.anest||'',anestTipo:o.anestTipo||'',
+    ...auxIn(o),rateio:!!o.rateio,
     opme:o.opme?(o.opme==='Não'?'Não':'Sim'):(r.opme&&r.opme!=='Não'?'Sim':'Não'),
     opmeDesc:o.opme&&o.opme!=='Não'?o.opme:(r.opme&&r.opme!=='Não'&&!/^Sim, sem/.test(r.opme)?r.opme:''),
     destino:o.destino||'Enfermaria / apartamento',declaro:!!o.declaracao,obs:o.obs||''};
@@ -440,7 +450,7 @@ function opProblems(){
   if(!R.tecnica)p.push('Técnica / via de acesso');
   if(n>1&&!R.mesmaVia)p.push('Se os procedimentos foram pela mesma via');
   if(!R.declaro)p.push('Declaração de que a cirurgia foi realizada');
-  p.push(...auxFalta(R));
+  p.push(...auxFalta(R),...rateioFalta(R));
   return p;
 }
 $('fo').addEventListener('submit',async e=>{
@@ -452,7 +462,7 @@ $('fo').addEventListener('submit',async e=>{
     const n=R.procs.filter(x=>x.cod).length,em=new Date().toISOString();
     const realizada={data:R.data,inicio:R.inicio,fim:R.fim,carater:R.carater,
       procedimentos:R.procs.filter(x=>x.cod).map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre})),
-      tecnica:R.tecnica,mesmaVia:n>1?R.mesmaVia:'Único procedimento',...auxOut(R),anest:R.anest.trim(),anestTipo:R.anestTipo,
+      tecnica:R.tecnica,mesmaVia:n>1?R.mesmaVia:'Único procedimento',...auxOut(R),rateio:!!R.rateio,
       opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',destino:R.destino,declaracao:true,obs:R.obs.trim(),registradoEm:em};
     const x=DB.envios.find(y=>y.r.protocolo===R.prot);if(!x)throw new Error('relatório não encontrado neste celular');
     x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;save();
@@ -505,23 +515,36 @@ function renderMods(){
   $('mod-hint').hidden=!!M.length;$('mod-edit').hidden=!M.length;$('mod-edit').textContent=modDel?'Pronto':'Excluir modelos';
 }
 $('mod-edit').onclick=()=>{modDel=!modDel;renderMods()};
-$('mod-list').addEventListener('click',e=>{
+$('mod-list').addEventListener('click',async e=>{
   const b=e.target.closest('[data-mod]');if(!b)return;const m=DB.modelos.find(x=>x.id===b.dataset.mod);if(!m)return;
-  if(modDel){DB.modelos=DB.modelos.filter(x=>x!==m);save();renderMods();return}
+  if(modDel){if(m.nv&&Nuvem.sessao)try{await Nuvem.apagarModelo(m.id)}catch(er){$('mod-applied').hidden=false;$('mod-applied').textContent='Não foi possível excluir: '+(er?.message||er)+'.';return}
+    DB.modelos=DB.modelos.filter(x=>x!==m);save();renderMods();return}
   const d=JSON.parse(JSON.stringify(m.dados||{}));for(const k of MODKEYS)if(k in d)S[k]=d[k];
   if(!Array.isArray(S.procs)||!S.procs.length)S.procs=[newProc()];
   fill();$('mod-msg').textContent='';$('mod-applied').hidden=false;$('mod-applied').textContent=`Modelo “${m.nome}” aplicado. Confira e preencha os dados do paciente e o convênio.`;
 });
 $('mod-save').onclick=()=>{$('mod-box').hidden=false;$('mod-msg').textContent='';$('mod-nome').focus()};
 $('mod-cancel').onclick=()=>{$('mod-box').hidden=true};
+function guardaModelo(nome,dados){
+  const ex=DB.modelos.find(m=>norm(m.nome)===norm(nome));
+  if(ex){ex.dados=dados;ex.nv=false}else DB.modelos.push({id:'m'+Date.now(),nome,dados});
+  DB.modelos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));save();renderMods();sincModelos();
+  return ex;
+}
+/* modelo a partir do relatório que acabou de ser feito (sem dados do paciente nem convênio) */
+$('dm-ok').onclick=()=>{
+  const nome=$('dm-nome').value.trim(),r=ultimo;if(!nome||!r){$('dm-msg').textContent='Dê um nome ao modelo.';return}
+  const ex=guardaModelo(nome,JSON.parse(JSON.stringify({regime:r.regime,carater:r.carater,cid:r.cid,cid2:r.cid2||null,
+    procs:r.procedimentos.map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade,lado:p.lado,livre:!!p.digitado})),
+    tecnica:r.tecnica,mesmaVia:r.mesmaVia==='Único procedimento'?'':r.mesmaVia,opme:r.opme==='Não'?'Não':'Sim',opmeDesc:r.opme==='Não'||/^Sim, sem/.test(r.opme)?'':r.opme,indic:r.indicacao,obs:r.observacoes})));
+  $('dm-nome').value='';$('dm-msg').textContent=(ex?'Modelo atualizado: ':'Modelo salvo: ')+nome+'.';
+};
 $('mod-ok').onclick=()=>{
   const nome=$('mod-nome').value.trim();
   if(!nome){$('mod-msg').textContent='Dê um nome ao modelo.';return}
   if(!S.cid&&!S.procs.some(x=>x.cod)){$('mod-msg').textContent='Preencha pelo menos o CID ou um procedimento antes de salvar o modelo.';return}
   const dados={};for(const k of MODKEYS)dados[k]=JSON.parse(JSON.stringify(S[k]??null));
-  const ex=DB.modelos.find(m=>norm(m.nome)===norm(nome));
-  if(ex){ex.dados=dados}else DB.modelos.push({id:'m'+Date.now(),nome,dados});
-  DB.modelos.sort((a,b)=>a.nome.localeCompare(b.nome,'pt-BR'));save();renderMods();
+  const ex=guardaModelo(nome,dados);
   $('mod-box').hidden=true;$('mod-nome').value='';$('mod-msg').textContent=(ex?'Modelo atualizado: ':'Modelo salvo: ')+nome+'. Ele aparece no topo do formulário.';
 };
 
@@ -536,5 +559,5 @@ function showView(t){
 }
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='novo'){$('done').hidden=true;$('f').hidden=false}showView(b.dataset.tab)});
 
-fill();renderMods();usaLogin();renderMeus();gravarPendentes();
+fill();renderMods();usaLogin();renderMeus();gravarPendentes();sincModelos();
 }

@@ -51,5 +51,9 @@ const Nuvem=(()=>{
     }
     return id;
   }
-  return {entrar,sair,gravar,get sessao(){return s}};
+  const T='/rest/v1/modelos';
+  const modelos=async()=>req(T+'?select=id,nome,dados&order=nome',{metodo:'GET',token:await token()});
+  const salvarModelo=async(nome,dados)=>(await req(T+'?on_conflict=user_id,nome&select=id',{token:await token(),cab:{Prefer:'resolution=merge-duplicates,return=representation'},corpo:{nome,dados}}))[0].id;
+  const apagarModelo=async id=>req(T+'?id=eq.'+encodeURIComponent(id),{metodo:'DELETE',token:await token()});
+  return {entrar,sair,gravar,modelos,salvarModelo,apagarModelo,get sessao(){return s}};
 })();

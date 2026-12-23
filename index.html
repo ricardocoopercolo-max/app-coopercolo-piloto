@@ -63,6 +63,7 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .err{color:var(--bad);font-size:14px;margin:4px 0 0}
 .box{border-radius:12px;padding:14px 16px;margin:16px 0;background:var(--skyd)}
 .box.bad{background:#fdecea}
+.box.ok{background:var(--ok);color:#fff}
 .box ul{margin:6px 0 0;padding-inline-start:20px}
 .files{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:10px;margin-top:12px}
 .files figure{margin:0;position:relative;border:1.5px solid var(--line);border-radius:10px;overflow:hidden;aspect-ratio:1;background:var(--card);display:grid;place-items:center;text-align:center;font-size:13px;padding:4px}
@@ -142,7 +143,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 
 <section class="blk" id="s-mod"><h2><span></span>Modelos</h2>
 <div class="seg" id="mod-list"></div>
-<p class="hint" id="mod-hint">Você ainda não tem modelos. Preencha um relatório e toque em “Salvar como modelo”, no fim da página.</p>
+<p class="hint" id="mod-hint">Você ainda não tem modelos. Preencha um relatório e toque em “Salvar como modelo”, no fim da página, ou salve depois de enviar.</p>
 <p class="hint" id="mod-applied" hidden></p>
 <p style="margin:8px 0 0"><button type="button" class="btn ghost" id="mod-edit" style="width:auto;min-height:40px;padding:6px 14px" hidden>Excluir modelos</button></p>
 </section>
@@ -190,10 +191,8 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <h3 style="font-size:18px;margin:18px 0 0">Equipe</h3>
 <p class="hint">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
 <div id="u-aux"></div>
-<div class="row">
-<div><label for="u-an">Anestesista</label><input id="u-an" data-k="urg.anest"></div>
-<div><label for="u-at">Anestesia</label><select id="u-at" data-k="urg.anestTipo"><option></option><option>Geral</option><option>Raquianestesia</option><option>Peridural</option><option>Sedação</option><option>Local</option><option>Combinada</option></select></div>
-</div>
+<label class="chk"><input type="checkbox" id="u-rat" data-k="urg.rateio"><span>Ratear os honorários na folha entre os componentes da equipe</span></label>
+<p class="hint">Marque se quiser que a cooperativa divida o valor entre quem operou com você.</p>
 <label for="u-dest">Destino do paciente</label>
 <select id="u-dest" data-k="urg.destino"><option>Enfermaria / apartamento</option><option>UTI</option><option>Alta no mesmo dia</option><option>Outro</option></select>
 <label class="chk"><input type="checkbox" id="u-decl" data-k="urg.declaro"><span>Declaro que realizei esta cirurgia de urgência na data informada, com os procedimentos deste relatório. <b>*</b></span></label>
@@ -243,7 +242,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 
 <div style="padding:20px 0 8px">
 <button class="btn big" id="enviar" type="submit">Gerar e enviar relatório</button>
-<div style="margin-top:12px"><button type="button" class="btn ghost" id="mod-save">Salvar como modelo</button>
+<div style="margin-top:12px"><button type="button" class="btn" style="width:100%" id="mod-save">Salvar como modelo</button>
 <div id="mod-box" hidden style="margin-top:10px"><label for="mod-nome">Nome do modelo</label><input id="mod-nome" placeholder="Ex.: Vesícula por vídeo"><p class="hint">Guarda CID, procedimentos, técnica, OPME, indicação e observações. Os dados do paciente e o convênio não entram.</p><div class="toolbar"><button type="button" class="btn" id="mod-ok">Salvar modelo</button><button type="button" class="btn ghost" id="mod-cancel" style="width:auto">Cancelar</button></div></div>
 <p class="hint" id="mod-msg" aria-live="polite"></p></div>
 <p class="hint" id="prog" aria-live="polite"></p>
@@ -255,8 +254,9 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <h2 id="done-t">Relatório pronto</h2>
 <p>Número do protocolo</p>
 <div class="prot" id="prot"></div>
+<div class="box ok" id="ok-box" role="status" hidden><strong>✓ Relatório recebido com sucesso pelo sistema da cooperativa</strong><br><span class="small" style="color:inherit">Guarde o número do protocolo acima.</span></div>
 <div class="box" style="text-align:start">
-<strong>Agora é só enviar para a Coopercolo</strong>
+<strong>Agora mande também por e-mail</strong>
 <ol class="steps">
 <li>A tela de compartilhar abre sozinha. Se não abrir, toque em <strong>Enviar</strong> abaixo.</li>
 <li>Escolha o seu app de e-mail (Gmail, Mail ou Outlook).</li>
@@ -267,6 +267,10 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <p class="hint" id="share-st" aria-live="polite"></p>
 <p class="hint" id="nuvem-st" aria-live="polite"></p>
 <p><button class="btn ghost" id="outro" type="button" style="width:auto">Fazer outro relatório</button></p>
+<details class="card" style="text-align:start"><summary>Salvar este relatório como modelo</summary>
+<label for="dm-nome">Nome do modelo</label><input id="dm-nome" placeholder="Ex.: Vesícula por vídeo">
+<p class="hint">Os dados do paciente e o convênio não entram. Confira se a indicação e as observações não citam o nome dele.</p>
+<div class="toolbar"><button type="button" class="btn" id="dm-ok">Salvar modelo</button></div><p class="hint" id="dm-msg" aria-live="polite"></p></details>
 <p class="small">Se fechar agora, dá para enviar depois em “Meus envios”. As fotos de exames ficam guardadas só até você fechar esta página.</p>
 </div>
 </div>
@@ -316,10 +320,8 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <section class="blk"><h2><span></span>Equipe</h2>
 <p class="hint" style="margin:0">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
 <div id="op-aux"></div>
-<div class="row">
-<div><label for="op-an">Anestesista</label><input id="op-an" data-r="anest"></div>
-<div><label for="op-anest-tipo">Anestesia</label><select id="op-anest-tipo" data-r="anestTipo"><option></option><option>Geral</option><option>Raquianestesia</option><option>Peridural</option><option>Sedação</option><option>Local</option><option>Combinada</option></select></div>
-</div>
+<label class="chk"><input type="checkbox" id="op-rat" data-r="rateio"><span>Ratear os honorários na folha entre os componentes da equipe</span></label>
+<p class="hint">Marque se quiser que a cooperativa divida o valor entre quem operou com você.</p>
 </section>
 
 <section class="blk"><h2><span></span>OPME utilizado</h2>
@@ -367,7 +369,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <ul id="sh-list"></ul>
 </div>
 
-<script src="nuvem.js?v=2"></script>
-<script src="app.js?v=2"></script>
+<script src="nuvem.js?v=3"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
