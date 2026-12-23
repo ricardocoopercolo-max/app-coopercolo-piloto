@@ -112,6 +112,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 .steps li{margin:6px 0}
 .mailto{font-weight:700;color:var(--blue);word-break:break-all}
 @media (prefers-reduced-motion:no-preference){.sheet:not([hidden]){animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+.previa{width:100%;border-collapse:collapse;margin-top:16px;font-size:16px}.previa caption{text-align:start;font:800 19px Barlow,sans-serif;color:#3F6891;padding-bottom:6px}.previa td{padding:9px 0;border-bottom:1px solid #5C887C;vertical-align:top}.previa td:last-child{text-align:end;white-space:nowrap;font-weight:600}.previa tfoot td{font-weight:700;border-bottom:0;font-size:18px}
 /* visual azul (0.7) */
 .done .prot{color:#3F6891}
 :root{--mut:#222222;--line:#5C887C;--card:#ffffff;--bad:#b3261e;--ok:#3F6891}
@@ -197,7 +198,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <label>Convênio <b>*</b></label>
 <button type="button" class="pick" id="p-conv" data-pick="conv"><em>Toque para escolher o convênio</em></button>
 <div id="cassi-wrap" hidden><label>Qual é o plano? <b>*</b></label><div class="seg" data-seg="cassi"><button type="button" data-v="Cassi">Cassi</button><button type="button" data-v="Cassi Vida">Cassi Vida</button></div></div>
-<div id="plan-wrap" hidden><label for="valor-pl">Valor dos honorários (R$) <b>*</b></label><input id="valor-pl" data-k="valorPl" inputmode="decimal" placeholder="Ex.: 5.000,00"><p class="hint">No Planserv, quem define o valor é o médico. Vai só para a equipe da Coopercolo, não sai no relatório para o convênio.</p></div>
+<div id="plano-wrap" hidden><label for="plano">Qual é o convênio do paciente? <b>*</b></label><input id="plano" data-k="plano" placeholder="Ex.: Porto Seguro"></div>
 <div id="prest-wrap" hidden><label for="prest">Código do prestador (Coopercolo neste convênio)</label><input id="prest" data-k="prest"><p class="hint">Preenchido pelo Manual Fature Certo. Sai no relatório médico, ao lado de “honorários cobrados via Coopercolo”, para o hospital colocar na guia de solicitação.</p></div>
 </section>
 
@@ -243,6 +244,20 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <div id="endo-wrap" hidden><label for="grau-endo">Grau da endometriose (Promédica) <b>*</b></label>
 <select id="grau-endo" data-k="grauEndo"><option value="">Escolha o grau</option><option value="Grau 1: sem comprometimento intestinal e sem histerectomia (pacote 31000018)">Grau 1: sem comprometimento intestinal e sem histerectomia</option><option value="Grau 2: com comprometimento intestinal ou com histerectomia (pacote 31000019)">Grau 2: com comprometimento intestinal ou com histerectomia</option><option value="Grau 3: com comprometimento intestinal e com histerectomia (pacote 31000020)">Grau 3: com comprometimento intestinal e com histerectomia</option></select>
 <p class="hint">A Promédica paga por grau. Sem esta resposta, a equipe precisa ligar para você.</p></div>
+</section>
+
+<section class="blk" id="n-hon" hidden><h2><span></span>Honorários e equipe</h2>
+<p class="hint" style="margin:0" id="n-prev"></p>
+<div id="n-eq"><div id="n-aux"></div></div>
+<div id="n-falta" aria-live="polite"></div>
+<label for="n-val">Valor dos honorários (R$) <b>*</b></label><input id="n-val" inputmode="decimal" placeholder="Ex.: 5.000,00" autocomplete="off">
+<p class="hint">Quem define o valor é você. Vai só para a equipe da Coopercolo, não sai no relatório médico.</p>
+<label>Esse valor é <b>*</b></label>
+<div class="seg"><button type="button" data-hbase="cirurgiao">Só do cirurgião</button><button type="button" data-hbase="equipe">Da equipe toda</button></div>
+<p class="hint">Só do cirurgião: a parte da equipe é somada. Da equipe toda: o valor é dividido.</p>
+<label class="chk"><input type="checkbox" id="n-instr"><span>Tem instrumentador (10%)</span></label>
+<div id="n-previa" aria-live="polite"></div>
+<div id="n-okw" hidden><label class="chk"><input type="checkbox" id="n-ok"><span>Aprovo estes valores <b>*</b></span></label></div>
 </section>
 
 <section class="blk" id="s-opme"><h2><span></span>OPME e materiais</h2>
@@ -348,9 +363,23 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <p class="hint">Marque se quiser que a cooperativa divida o valor entre quem operou com você.</p>
 </section>
 
+<section class="blk" id="o-hon" hidden><h2><span></span>Honorários</h2>
+<p class="hint" style="margin:0" id="o-prev"></p>
+
+<div id="o-falta" aria-live="polite"></div>
+<label for="o-val">Valor dos honorários (R$) <b>*</b></label><input id="o-val" inputmode="decimal" placeholder="Ex.: 5.000,00" autocomplete="off">
+<p class="hint">Quem define o valor é você. Vai só para a equipe da Coopercolo, não sai no relatório médico.</p>
+<label>Esse valor é <b>*</b></label>
+<div class="seg"><button type="button" data-hbase="cirurgiao">Só do cirurgião</button><button type="button" data-hbase="equipe">Da equipe toda</button></div>
+<p class="hint">Só do cirurgião: a parte da equipe é somada. Da equipe toda: o valor é dividido.</p>
+<label class="chk"><input type="checkbox" id="o-instr"><span>Tem instrumentador (10%)</span></label>
+<div id="o-previa" aria-live="polite"></div>
+<div id="o-okw" hidden><label class="chk"><input type="checkbox" id="o-ok"><span>Aprovo estes valores <b>*</b></span></label></div>
+</section>
+
 <section class="blk"><h2><span></span>OPME utilizado</h2>
 <div class="seg" data-rseg="opme"><button type="button" data-v="Não">Não usou</button><button type="button" data-v="Sim">Usou</button></div>
-<div id="op-opme-wrap" hidden><label for="op-opme-desc">Materiais e quantidades usados</label><textarea id="op-opme-desc" data-r="opmeDesc"></textarea><p class="hint">Fotografe as etiquetas no item 7.</p></div>
+<div id="op-opme-wrap" hidden><label for="op-opme-desc">Materiais e quantidades usados</label><textarea id="op-opme-desc" data-r="opmeDesc"></textarea><p class="hint">Fotografe as etiquetas em “Fotos e documentos”.</p></div>
 </section>
 
 <section class="blk"><h2><span></span>Destino do paciente</h2>
@@ -393,7 +422,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <ul id="sh-list"></ul>
 </div>
 
-<script src="nuvem.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="nuvem.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

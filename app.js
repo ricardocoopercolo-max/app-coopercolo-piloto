@@ -1,5 +1,5 @@
 {
-const VERSAO='piloto 0.7 (23/12/2026)';
+const VERSAO='piloto 0.9 (23/12/2026)';
 const CAD='cadastro@coopercolo.com.br';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,15 +19,16 @@ try{const t=localStorage.getItem(KEY);if(t)DB=Object.assign(DB,JSON.parse(t))}ca
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch{return false}};
 const anexosMem={}; // arquivos ficam só na memória até fechar a página
 
-const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],robotica:false,princMan:false,cassi:'',grauEndo:'',valorPl:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
+const novoHon=()=>({valor:'',base:'',instr:true,ok:'',menos:''});
+const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],robotica:false,princMan:false,cassi:'',grauEndo:'',plano:'',eq:{},hon:novoHon(),opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
 let S=blank(),R={procs:[]},files=[],opFiles=[],L={cbhpm:[],hospitais:[],convenios:[]},CID=null,COOP=[],MED={},cur='novo';
 S.med={nome:DB.perfil.nome||'',crm:DB.perfil.crm||''};
 
 /* ---------- listas ---------- */
-fetch('listas.json').then(r=>r.json()).then(j=>{L=j}).catch(()=>{});
+fetch('listas.json?v=9').then(r=>r.json()).then(j=>{L=j}).catch(()=>{});
 fetch('cooperados.json').then(r=>r.json()).then(a=>{COOP=a.map(([nome,crm,esp])=>({nome,crm:crmKey(crm),esp,n:norm(nome+' '+crm)}));COOP.forEach(c=>MED[c.crm]=c.nome);if(shKind==='coop')renderSheet();crmCheck()}).catch(()=>{});
-let ORD={cbhpm:{},promedica:{}};
-fetch('ordem.json').then(r=>r.json()).then(j=>{ORD=j;renderProcs();if(cur==='op')renderProcs('op-procs')}).catch(()=>{});
+let ORD={cbhpm:{},promedica:{},aux:{}};
+fetch('ordem.json?v=9').then(r=>r.json()).then(j=>{ORD=j;renderProcs();if(cur==='op')renderProcs('op-procs')}).catch(()=>{});
 let cidP=null;
 const loadCid=()=>cidP||(cidP=fetch('cid10.json').then(r=>r.json()).then(a=>CID=a.map(([c,d])=>({c,d,n:norm(c.replace('.','')+' '+c+' '+d)}))));
 
@@ -46,7 +47,7 @@ function fill(){
   $('ind-lbl').innerHTML=u?'Justificativa da urgência (opcional)':'Resumo do quadro e justificativa <b>*</b>';
   $('modo-hint').textContent=u?'Para quando você operou sem pedido prévio. Preencha tudo de uma vez: os dados do pedido e a realização.':'Para pedir a autorização antes da cirurgia. Depois de operar, informe a realização em “Meus envios”.';
   if(cur==='novo')$('ttl').textContent=u?'Cirurgia de urgência':'Novo relatório cirúrgico';
-  renderProcs();renderAux('urg');
+  renderProcs();renderAux('urg');renderAux('ped');honTela('n',true);
 }
 function showPick(k,v){
   const b=$('p-'+k);
@@ -99,12 +100,16 @@ function avisos(r){const o=r.realizada||r,l=[];
   if(o.principalMaiorValor){const m=(o.procedimentos||[]).find(p=>p.papel==='Principal');l.push(`O médico escolheu como principal ${m?.codigo} ${m?.descricao}. Pela tabela, o de maior valor é ${o.principalMaiorValor.codigo} ${o.principalMaiorValor.descricao}.`)}
   if(r.grauEndometriose)l.push('Endometriose (Promédica): '+r.grauEndometriose+'.');
   if(r.valorMedico)l.push('Valor informado pelo médico (Planserv): '+r.valorMedico+'.');
+  const h=o.honorarios||r.honorarios;
+  if(h){l.push(`Valor definido pelo médico: ${brl(h.valor)} ${h.base==='equipe'?'para a equipe toda':'só do cirurgião, com a equipe somada'}. Total: ${brl(h.total)}.`);
+    l.push('Divisão aprovada pelo médico: '+h.itens.map(i=>`${i.funcao}${i.nome?' ('+i.nome+')':''} ${brl(i.valor)}`).join('; ')+'.');
+    if(h.confirmouMenos)l.push(`Auxiliares: ${h.previstos==null?'o app não tem o número previsto para esta cirurgia':'a cirurgia prevê '+h.previstos}; ${h.informados?`o médico informou ${h.informados} e confirmou que só ${h.informados===1?'esse participa':'esses participam'}`:'o médico confirmou que opera sem auxiliar'}.`)}
   if(o.robotica)l.push('Cirurgia robótica.');
   if(r.realizada?.rateio===true)l.push('O médico pediu o rateio dos honorários entre os componentes da equipe.');
   return l}
-const ehCassi=()=>/^cassi\b/.test(norm(S.conv)),ehPlan=()=>/planserv/.test(norm(S.conv));
+const ehCassi=()=>/^cassi\b/.test(norm(S.conv));
 const ehEndo=()=>ehProm(S.conv)&&(/^N80/.test(S.cid?.c||'')||/^N80/.test(S.cid2?.c||'')||S.procs.some(p=>/endometrios/.test(norm(p.desc))));
-function extras(){$('cassi-wrap').hidden=!ehCassi();$('plan-wrap').hidden=!ehPlan();$('endo-wrap').hidden=!ehEndo()}
+function extras(){$('cassi-wrap').hidden=!ehCassi();$('plano-wrap').hidden=!/^reembolso/.test(norm(S.conv));$('endo-wrap').hidden=!ehEndo()}
 const newProc=()=>({cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false,princ:false,via:''});
 function renderProcs(id='procs'){
   acerta(id);if(id==='procs')extras();
@@ -135,7 +140,7 @@ for(const id of Object.keys(PL)){
     if(b&&'auto' in b.dataset){st.princMan=false;st.pergunta=null;renderProcs(id);return}
     if(b&&'nao' in b.dataset){st.pergunta=null;renderProcs(id);return}
     if(b?.dataset.princ||b?.dataset.sim){const a=A(),q=a[+(b.dataset.princ||b.dataset.sim)],at=a.find(x=>x.princ);
-      if(b.dataset.princ&&at&&nivel(id,q)<nivel(id,at)){st.pergunta=q;renderProcs(id);return}
+      if(!livre(PL[id].conv())&&b.dataset.princ&&at&&nivel(id,q)<nivel(id,at)){st.pergunta=q;renderProcs(id);return}
       st.pergunta=null;setPrinc(a,q);const g=sugerido(id);st.princMan=!(g&&nivel(id,g)===nivel(id,q));renderProcs(id);return}
     const p=e.target.closest('[data-pickproc]');if(p){const i=+p.dataset.pickproc;openSheet('cbhpm',v=>{Object.assign(A()[i],v,{princ:false,via:''});PL[id].st().pergunta=null;renderProcs(id)})}
   });
@@ -223,7 +228,7 @@ async function shrink(f){
 async function prepArquivos(list,prog){const out=[];for(let i=0;i<list.length;i++){prog.textContent=`Preparando arquivo ${i+1} de ${list.length}…`;out.push(await shrink(list[i].f))}return out}
 
 /* ---------- equipe ---------- */
-const AUXO={urg:()=>S.urg,op:()=>R},AUXE={urg:'u-aux',op:'op-aux'},AUXN=[1,2,3];
+const AUXO={urg:()=>S.urg,op:()=>R,ped:()=>S.eq},AUXE={urg:'u-aux',op:'op-aux',ped:'n-aux'},AUXN=[1,2,3];
 const auxIn=o=>{const r={};AUXN.forEach(n=>{const nm=o['aux'+n]||'',cr=o['aux'+n+'crm']||'';r['aux'+n]=nm;r['aux'+n+'crm']=cr;r['aux'+n+'coop']=o['aux'+n+'coop']??(nm||cr?!!MED[crmKey(cr)]:'')});return r};
 const auxOut=o=>{const r={equipe:[]};AUXN.forEach(n=>{const nm=String(o['aux'+n]||'').trim(),cr=String(o['aux'+n+'crm']||'').trim(),co=nm||cr?o['aux'+n+'coop']!==false:null;r['aux'+n]=nm;r['aux'+n+'crm']=cr;r['aux'+n+'coop']=co;if(nm||cr)r.equipe.push({funcao:n+'º auxiliar',nome:nm,crm:cr,cooperado:co})});return r};
 const auxList=o=>AUXN.filter(n=>o['aux'+n]||o['aux'+n+'crm']).map(n=>{const nm=o['aux'+n]||'',cr=o['aux'+n+'crm']||'',c=o['aux'+n+'coop']??(MED[crmKey(cr)]?true:null);
@@ -238,7 +243,7 @@ function renderAux(w){const o=AUXO[w]();
 ${nc?`<p style="margin:8px 0 0"><span class="tag nc">Não cooperado</span></p><div class="row"><div><label for="${w}-a${n}n">Nome <b>*</b></label><input id="${w}-a${n}n" data-auxn="${n}" value="${esc(o['aux'+n])}"></div><div><label for="${w}-a${n}c">CRM</label><input id="${w}-a${n}c" data-auxc="${n}" inputmode="numeric" value="${esc(o['aux'+n+'crm'])}"></div></div>`:''}
 ${has||nc?`<button type="button" class="lnk" data-auxclr="${n}">Tirar o ${n}º auxiliar</button>`:''}</div>`}).join('');
 }
-for(const w of ['urg','op']){const el=$(AUXE[w]);
+for(const w of ['urg','op','ped']){const el=$(AUXE[w]);
   el.addEventListener('click',e=>{const p=e.target.closest('[data-auxpick]'),c=e.target.closest('[data-auxclr]');
     if(p){const n=p.dataset.auxpick;openSheet('coop',v=>{const o=AUXO[w]();o['aux'+n]=v.nome;o['aux'+n+'crm']=v.crm;o['aux'+n+'coop']=v.coop;renderAux(w);if(!v.coop)setTimeout(()=>$(w+'-a'+n+(v.nome?'c':'n'))?.focus(),60)})}
     if(c){const o=AUXO[w](),n=c.dataset.auxclr;o['aux'+n]='';o['aux'+n+'crm']='';o['aux'+n+'coop']='';renderAux(w)}});
@@ -246,6 +251,50 @@ for(const w of ['urg','op']){const el=$(AUXE[w]);
     if(t.dataset.auxn)o['aux'+n]=t.value;else o['aux'+n+'crm']=t.value.replace(/\D/g,'');
     const b=el.querySelector(`[data-auxpick="${n}"]`);if(b)b.innerHTML=auxLbl(o,n)});
 }
+
+/* ---------- honorários: particular, reembolso, Bradesco e Planserv ----------
+   O valor é sempre o que o médico define. O app não mostra nem sugere preço; só soma ou divide pela equipe. */
+const livre=c=>/^(particular|reembolso|bradesco|planserv)/.test(norm(c)),ehPartic=c=>/^particular/.test(norm(c)),ehReemb=c=>/^(reembolso|bradesco)/.test(norm(c));
+const brl=v=>'R$ '+Number(v||0).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function lerValor(s){s=String(s||'').replace(/[^\d.,]/g,'');if(!s)return 0;
+  if(s.includes(','))s=s.replace(/\./g,'').replace(',','.');else if(!/^\d+\.\d{1,2}$/.test(s))s=s.replace(/\./g,'');
+  const v=Math.round(parseFloat(s)*100)/100;return v>0?v:0}
+const HON={n:{h:()=>S.hon,eq:()=>S.modo==='urgencia'?S.urg:S.eq,procs:()=>S.procs,conv:()=>S.conv},op:{h:()=>R.hon,eq:()=>R,procs:()=>R.procs,conv:()=>R.convenio}};
+function honCalc(w){const g=HON[w],h=g.h();if(!h||!livre(g.conv()))return null;
+  const cods=comCod(g.procs()),ns=cods.map(p=>ORD.aux?.[p.cod]),sab=ns.filter(n=>n!=null),eq=auxList(g.eq()),
+    prev=sab.length&&(sab.length===ns.length||Math.max(...sab)>=2)?Math.max(...sab):null,tem=eq.length;
+  const falta=cods.length?(prev==null?!tem:tem<prev):false,sm=[cods.map(p=>p.cod),tem].join('|'),menos=falta&&h.menos===sm;
+  const V=lerValor(h.valor),pesos=[100,...eq.map((_,i)=>i?20:30),...(h.instr?[10]:[])],soma=pesos.reduce((t,x)=>t+x,0),cent=Math.round(V*100);
+  let itens=null;
+  if(V&&h.base){const f=[{funcao:'Cirurgião',nome:''},...eq.map((x,i)=>({funcao:(i+1)+'º auxiliar',nome:x.nome,pct:i?20:30})),...(h.instr?[{funcao:'Instrumentador',nome:'',pct:10}]:[])];
+    const c=pesos.map(p=>Math.round(h.base==='equipe'?cent*p/soma:cent*p/100));if(h.base==='equipe')c[0]=cent-c.slice(1).reduce((t,x)=>t+x,0);
+    itens=f.map((x,i)=>({...x,valor:c[i]/100}))}
+  const total=itens?itens.reduce((t,x)=>t+Math.round(x.valor*100),0)/100:0,sig=itens?JSON.stringify([itens,h.base,sm]):'';
+  return{h,prev,tem,falta,menos,sm,V,itens,total,sig,ok:!!sig&&h.ok===sig}}
+function honTela(w,tudo){const c=honCalc(w),P=w==='n'?'n-':'o-',box=$(P+'hon');if(!box)return;box.hidden=!c;if(!c)return;
+  if(w==='n')$('n-eq').hidden=S.modo==='urgencia';
+  if(tudo){$(P+'val').value=c.h.valor;$(P+'instr').checked=!!c.h.instr}
+  box.querySelectorAll('[data-hbase]').forEach(b=>b.setAttribute('aria-pressed',String(c.h.base===b.dataset.hbase)));
+  const pl=n=>n===1?'1 auxiliar':n+' auxiliares',pt=(e,h)=>{if(e.dataset.h!==h){e.dataset.h=h;e.innerHTML=h}};
+  pt($(P+'prev'),!comCod(HON[w].procs()).length?'Escolha os procedimentos para o app dizer quantos auxiliares a cirurgia prevê.':c.prev==null?'Informe todos os auxiliares que operam com você.':c.prev===0?'Esta cirurgia não prevê auxiliar. Se alguém for ajudar, pode informar.':`Esta cirurgia prevê <strong>${pl(c.prev)}</strong>. Informe todos os que operam com você.`);
+  pt($(P+'falta'),!c.falta?'':c.menos?`<p class="small" style="margin:10px 0 0">Você confirmou: ${c.tem?'só '+pl(c.tem):'sem auxiliar'} nesta cirurgia.</p>`:
+    `<div class="box warn" role="alert"><strong>${c.tem?`Você informou só ${pl(c.tem)}`:'Você não informou nenhum auxiliar'}</strong><p>${c.prev==null?'':`A cirurgia prevê ${pl(c.prev)}. `}A parte de quem não for informado não é cobrada, e o total recebido fica menor. Informe todos os que participam.</p><div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn sair" data-hmenos>${c.tem?(c.tem===1?'Só esse participa':'Só esses participam'):'Opero sem auxiliar'}</button></div></div>`);
+  pt($(P+'previa'),!c.itens?'<p class="hint">Preencha o valor e diga se é da equipe toda ou só seu. A prévia aparece aqui.</p>':
+    `<table class="previa"><caption>Prévia</caption><tbody>${c.itens.map(i=>`<tr><td>${i.funcao}${i.pct?` <span class="small">(${i.pct}%)</span>`:''}${i.nome?`<br><span class="small">${esc(i.nome)}</span>`:''}</td><td>${brl(i.valor)}</td></tr>`).join('')}</tbody><tfoot><tr><td>Total</td><td>${brl(c.total)}</td></tr></tfoot></table><p class="hint">Valores brutos, antes de taxa e impostos.</p>`);
+  $(P+'okw').hidden=!c.itens;$(P+'ok').checked=c.ok}
+function honFalta(w){const c=honCalc(w);if(!c)return[];const f=[];
+  if(!c.V)f.push('Valor dos honorários');if(!c.h.base)f.push('Se o valor é da equipe toda ou só do cirurgião');
+  if(c.falta&&!c.menos)f.push(c.tem?'Os outros auxiliares, ou a confirmação de que só esses participam':'Os auxiliares, ou a confirmação de que opera sem auxiliar');
+  if(c.itens&&!c.ok)f.push('A aprovação da prévia dos honorários');return f}
+function honSai(w){const c=honCalc(w);return c?.itens?{honorarios:{valor:c.V,base:c.h.base,instrumentador:!!c.h.instr,itens:c.itens.map(({pct,...i})=>i),total:c.total,previstos:c.prev,informados:c.tem,confirmouMenos:c.falta&&c.menos}}:{}}
+for(const w of ['n','op']){const P=w==='n'?'n-':'o-',box=$(P+'hon');
+  box.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const h=HON[w].h();
+    if(b.dataset.hbase)h.base=b.dataset.hbase;if('hmenos' in b.dataset)h.menos=honCalc(w).sm});
+  $(P+'val').addEventListener('input',e=>{HON[w].h().valor=e.target.value});
+  $(P+'val').addEventListener('change',e=>{const v=lerValor(e.target.value);HON[w].h().valor=e.target.value=v?brl(v).slice(3):''});
+  $(P+'instr').addEventListener('change',e=>{HON[w].h().instr=e.target.checked});
+  $(P+'ok').addEventListener('change',e=>{HON[w].h().ok=e.target.checked?honCalc(w).sig:''})}
+for(const ev of ['input','change','click'])document.addEventListener(ev,()=>setTimeout(()=>{honTela('n');if(cur==='op')honTela('op')}));
 
 /* ---------- PDFs ---------- */
 let jsp=null,logoD=null;
@@ -261,7 +310,7 @@ async function pdfBlob(r){
   const tc=c=>d.setTextColor(c),fn=(w,s)=>{d.setFont('helvetica',w);d.setFontSize(s)};
   const need=h=>{if(y+h>H-16){d.addPage();y=M+4}};
   const head=t=>{need(16);y+=5;fn('bold',13);tc('#5C887C');d.text(t,M,y);y+=2;d.setDrawColor('#AFDACE');d.setLineWidth(.4);d.line(M,y,M+CW,y);y+=6};
-  const row=(l,v)=>{if(v==null||String(v).trim()==='')return;fn('normal',11);const ls=d.splitTextToSize(String(v),CW-40);need(ls.length*5+1.5);fn('bold',9);tc('#5C887C');d.text(l,M,y);fn('normal',11);tc('#222222');d.text(ls,M+40,y);y+=ls.length*5+1.5};
+  const row=(l,v)=>{if(v==null||String(v).trim()==='')return;fn('normal',11);const ls=d.splitTextToSize(String(v),CW-40);need(Math.min(ls.length,3)*5+1.5);fn('bold',9);tc('#5C887C');d.text(l,M,y);fn('normal',11);tc('#222222');ls.forEach(t=>{need(5);d.text(t,M+40,y);y+=5});y+=1.5};
   const pl=a=>(a||[]).map(x=>`${x.codigo} ${x.descricao||''}${x.quantidade>1?' ('+x.quantidade+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+x.lado:''}${papelTxt(x)?' – '+papelTxt(x).toLowerCase():''}`).join('\n');
   const lh=56*218/700;if(lg)d.addImage(lg,'JPEG',M,y,56,lh);y+=lh+8;
   fn('bold',9);tc('#3F6891');d.setCharSpace(.6);d.text('RELATÓRIO CIRÚRGICO · COOPERCOLO',M,y);d.setCharSpace(0);y+=9;
@@ -290,27 +339,28 @@ async function pdfAut(r){
   const d=new J({unit:'mm',format:'a4'}),M=18,CW=174,H=297,o=r.realizada,urgR=r.tipo==='urgencia';let y=12;
   const tc=c=>d.setTextColor(c),fn=(w,s)=>{d.setFont('helvetica',w);d.setFontSize(s)};
   const need=h=>{if(y+h>H-18){d.addPage();y=20}};
-  const par=t=>{fn('normal',11);tc('#222222');const ls=d.splitTextToSize(t,CW);need(ls.length*5.4+2);d.text(ls,M,y);y+=ls.length*5.4+3};
+  const par=t=>{fn('normal',11);tc('#222222');const ls=d.splitTextToSize(t,CW);need(Math.min(ls.length,3)*5.4+2);ls.forEach(l=>{need(5.4);d.text(l,M,y);y+=5.4});y+=3};
   const lh=50*218/700;if(lg)d.addImage(lg,'JPEG',M,y,50,lh);
-  fn('bold',8);tc('#3F6891');d.text('RELATÓRIO MÉDICO E SOLICITAÇÃO DE AUTORIZAÇÃO',M+CW,y+lh-2,{align:'right'});
+  fn('bold',8);tc('#3F6891');d.text(ehPartic(r.convenio)?'RELATÓRIO MÉDICO':'RELATÓRIO MÉDICO E SOLICITAÇÃO DE AUTORIZAÇÃO',M+CW,y+lh-2,{align:'right'});
   y+=lh+3;d.setDrawColor('#D1EAE3');d.setLineWidth(.6);d.line(M,y,M+CW,y);y+=11;
   fn('bold',20);tc('#FFB94E');d.text('Relatório médico',M,y);y+=9;
   const pac=r.paciente||{},procs=(urgR&&o?.procedimentos?.length?o.procedimentos:r.procedimentos)||[];
-  par(`Ao convênio ${r.convenio||''} — setor de autorizações, por intermédio do ${r.hospital||''}.`);
+  const pt=ehPartic(r.convenio),rb=ehReemb(r.convenio),cv=String(r.convenio||'').replace(/^Reembolso \((.*)\)$/,'$1');
+  par(pt?`Ao ${r.hospital||''}. Atendimento particular.`:`Ao convênio ${cv} — setor de autorizações, por intermédio do ${r.hospital||''}.`);
   par(`Atesto que o(a) paciente Sr(a). ${String(pac.nome||'').toUpperCase()}, CPF ${pac.cpf||''}${pac.carteirinha?', carteirinha nº '+pac.carteirinha:''}, está sob meus cuidados${r.indicacao?' e apresenta '+minus(r.indicacao):''}, quadro que configura o diagnóstico de ${minus(r.cid?.d)} (CID-10 ${r.cid?.c||''}${r.cid2?'; secundário: '+minus(r.cid2.d)+', CID-10 '+r.cid2.c:''}).`);
   const tec=x=>x?.robotica?' por via robótica':x?.tecnica?' por '+minus(x.tecnica):'';
-  if(urgR&&o)par(`Diante disso, realizei em caráter de URGÊNCIA, em ${fmtD(o.data)}, no ${r.hospital||''}, tratamento cirúrgico${tec(o)}, e solicito autorização dos procedimentos abaixo, da tabela CBHPM.`);
-  else par(`Diante disso, indico tratamento cirúrgico${tec(r)} e solicito autorização, em caráter ${r.carater==='Urgência'?'de URGÊNCIA':'eletivo'}, para a realização da cirurgia no ${r.hospital||''}, em regime de ${minus(r.regime)}${r.dataCirurgia?', com data prevista para '+fmtD(r.dataCirurgia):''}, dos procedimentos abaixo, da tabela CBHPM.`);
+  if(urgR&&o)par(`Diante disso, realizei em caráter de URGÊNCIA, em ${fmtD(o.data)}, no ${r.hospital||''}, tratamento cirúrgico${tec(o)}, ${pt?'com os':'e solicito autorização dos'} procedimentos abaixo, da tabela CBHPM.`);
+  else par(`Diante disso, indico tratamento cirúrgico${tec(r)}${pt?'':' e solicito autorização'}, em caráter ${r.carater==='Urgência'?'de URGÊNCIA':'eletivo'}, ${pt?'a ser realizado':'para a realização da cirurgia'} no ${r.hospital||''}, em regime de ${minus(r.regime)}${r.dataCirurgia?', com data prevista para '+fmtD(r.dataCirurgia):''}, ${pt?'com os':'dos'} procedimentos abaixo, da tabela CBHPM.`);
   if(r.grauEndometriose)par('Endometriose: '+minus(r.grauEndometriose.replace(/ \(pacote.*/,''))+'.');
-  y+=1;fn('bold',8);tc('#3F6891');d.setCharSpace(.5);d.text('PROCEDIMENTOS SOLICITADOS (CBHPM)',M,y);d.setCharSpace(0);y+=3;
+  y+=1;fn('bold',8);tc('#3F6891');d.setCharSpace(.5);d.text(pt?'PROCEDIMENTOS (CBHPM)':'PROCEDIMENTOS SOLICITADOS (CBHPM)',M,y);d.setCharSpace(0);y+=3;
   const cw=[27,82,22,29,14];need(9);d.setFillColor('#5C887C');d.rect(M,y,CW,7.5,'F');fn('bold',9.5);tc('#FFFFFF');let x=M+2;['Código','Procedimento','Lado','Via','Qtd.'].forEach((h,i)=>{d.text(h,x,y+5);x+=cw[i]});y+=7.5;
   procs.forEach((p,i)=>{fn('normal',10);const nl=d.splitTextToSize(String(p.descricao||''),cw[1]-3),h=Math.max(7,nl.length*4.6+2.6);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y,CW,h,'F')}tc('#222222');let x=M+2;[codF(p.codigo),nl,p.lado&&p.lado!=='Não se aplica'?p.lado:'—',papelTxt(p)||'—',String(p.quantidade||1)].forEach((t,j)=>{d.text(t,x,y+4.8);x+=cw[j]});y+=h});
   y+=6;
   const om=(o&&urgR?o.opme:r.opme)||'Não';if(om!=='Não')par(`Materiais (OPME) solicitados: ${om}.`);
   if(o){const eq=auxList(o);if(eq.length)par('Equipe cirúrgica: Cirurgião: '+(r.medico?.nome||'')+'; '+eq.map(a=>a.f+': '+(a.nome||'sem nome')+(a.crm?' (CRM '+a.crm+')':'')).join('; ')+'.')}
   if(r.observacoes)par('Observações: '+r.observacoes);
-  if(!urgR&&r.carater!=='Urgência')par(r.regime==='Internação'?'Solicito resposta conclusiva sobre a autorização em até 10 (dez) dias úteis, conforme a Resolução Normativa nº 623/2024 da ANS.':'Solicito resposta conclusiva sobre a autorização no prazo previsto na Resolução Normativa nº 623/2024 da ANS.');
-  par('Honorários da equipe médica cobrados via Coopercolo'+(r.codPrestador?` — código do prestador: ${r.codPrestador}.`:'.'));
+  if(!pt&&!urgR&&r.carater!=='Urgência')par(r.regime==='Internação'?'Solicito resposta conclusiva sobre a autorização em até 10 (dez) dias úteis, conforme a Resolução Normativa nº 623/2024 da ANS.':'Solicito resposta conclusiva sobre a autorização no prazo previsto na Resolução Normativa nº 623/2024 da ANS.');
+  par('Honorários da equipe médica cobrados via Coopercolo'+(rb?', por reembolso':'')+(r.codPrestador?` — código do prestador: ${r.codPrestador}.`:'.'));
   par(`Salvador, ${new Date(r.criadoEm||Date.now()).toLocaleDateString('pt-BR')}.`);
   need(28);y+=14;d.setDrawColor('#222222');d.setLineWidth(.3);d.line(105-40,y,105+40,y);y+=5;
   fn('bold',11);tc('#222222');d.text(`${r.medico?.nome||''} — CRM-BA ${r.medico?.crm||''}`,105,y,{align:'center'});y+=5;
@@ -412,7 +462,8 @@ function problems(){
   if(S.procs.some(x=>x.livre&&!x.desc.trim()))p.push('Descrição do procedimento com código digitado');
   p.push(...faltaProc('procs'));
   if(ehCassi()&&!S.cassi)p.push('Se é Cassi ou Cassi Vida');
-  if(ehPlan()&&!S.valorPl.trim())p.push('Valor dos honorários (Planserv)');
+  if(/^reembolso/.test(norm(S.conv))&&!S.plano.trim())p.push('Qual é o convênio do paciente (reembolso)');
+  p.push(...honFalta('n'));if(livre(S.conv)&&!u)p.push(...auxFalta(S.eq));
   if(ehEndo()&&!S.grauEndo)p.push('Grau da endometriose');
   if(!u&&!S.indic.trim())p.push('Indicação clínica');
   if(u&&!S.urg.data)p.push('Data da cirurgia');
@@ -428,18 +479,18 @@ $('f').addEventListener('submit',async e=>{
   if(p.length){box.hidden=false;box.innerHTML='<strong>Falta preencher:</strong><ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';box.scrollIntoView({behavior:'smooth',block:'start'});return}
   box.hidden=true;const btn=$('enviar');btn.disabled=true;
   try{
-    const now=new Date(),prot=protocolo(now),sp=saiProcs('procs');
+    const now=new Date(),prot=protocolo(now),sp=saiProcs('procs'),u9=S.modo==='urgencia';
     const doc={protocolo:prot,criadoEm:now.toISOString(),versao:VERSAO,
       medico:{nome:S.med.nome.trim(),crm:S.med.crm.trim()},
       paciente:{nome:S.pac.nome.trim(),cpf:S.pac.cpf,nascimento:S.pac.nasc,telefone:S.pac.tel,carteirinha:S.pac.cart},
-      convenio:ehCassi()?S.cassi:S.conv,codPrestador:String(S.prest||'').trim(),hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,cid:S.cid,cid2:S.cid2||null,
-      ...sp,robotica:!!S.robotica,...(ehEndo()?{grauEndometriose:S.grauEndo}:{}),...(ehPlan()?{valorMedico:S.valorPl.trim()}:{}),
+      convenio:ehCassi()?S.cassi:/^reembolso/.test(norm(S.conv))?`Reembolso (${S.plano.trim()})`:S.conv,codPrestador:String(S.prest||'').trim(),hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,cid:S.cid,cid2:S.cid2||null,
+      ...sp,robotica:!!S.robotica,...(ehEndo()?{grauEndometriose:S.grauEndo}:{}),...honSai('n'),...(livre(S.conv)&&!u9?{equipePrevista:auxOut(S.eq)}:{}),
       opme:S.opme==='Sim'?(S.opmeDesc.trim()||'Sim, sem descrição'):'Não',
       indicacao:S.indic.trim(),observacoes:S.obs.trim(),anexosNomes:files.map(x=>x.f.name),status:'Pedido',tipo:S.modo};
     if(S.modo==='urgencia'){const g=S.urg;
       Object.assign(doc,{carater:'Urgência',dataCirurgia:g.data,status:'Cirurgia realizada',
         realizada:{data:g.data,inicio:g.inicio,fim:g.fim,carater:'Urgência',...sp,robotica:doc.robotica,
-          ...auxOut(g),rateio:!!g.rateio,opme:doc.opme,destino:g.destino,declaracao:true,obs:'',registradoEm:now.toISOString()}})}
+          ...auxOut(g),...honSai('n'),rateio:!!g.rateio,opme:doc.opme,destino:g.destino,declaracao:true,obs:'',registradoEm:now.toISOString()}})}
     anexosMem[prot]=await prepArquivos(files,$('prog'));
     DB.perfil={nome:doc.medico.nome,crm:doc.medico.crm};
     DB.envios.unshift({r:doc});
@@ -463,18 +514,19 @@ function fillOp(){
   document.querySelectorAll('[data-rseg]').forEach(g=>g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(R[g.dataset.rseg]===b.dataset.v))));
   $('op-opme-wrap').hidden=R.opme!=='Sim';
   $('op-resumo').innerHTML=`<strong>${esc(R.paciente)}</strong><br>${esc(R.convenio)} · ${esc(R.hospital)} · protocolo ${esc(R.prot)}`;
-  renderProcs('op-procs');renderAux('op');
+  renderProcs('op-procs');renderAux('op');honTela('op',true);
 }
 const rv=e=>{const k=e.target.dataset?.r;if(k)R[k]=e.target.type==='checkbox'?e.target.checked:e.target.value};
 document.addEventListener('input',rv);document.addEventListener('change',rv);
 document.querySelectorAll('[data-rseg]').forEach(g=>g.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R[g.dataset.rseg]=b.dataset.v;fillOp()}));
+const honDe=h=>h?{...novoHon(),valor:brl(h.valor).slice(3),base:h.base,instr:h.instrumentador!==false}:novoHon();
 function openOp(x){
   const r=x.r,o=r.realizada||{};
   R={prot:r.protocolo,paciente:r.paciente?.nome||'',convenio:r.convenio||'',hospital:r.hospital||'',
     data:o.data||hoje(),inicio:o.inicio||'',fim:o.fim||'',carater:o.carater||r.carater||'Eletiva',
     procs:(o.procedimentos||r.procedimentos||[]).map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado,princ:p.papel==='Principal',via:p.via||''})),
     princMan:!!(o.procedimentos?o:r).principalEscolhido,robotica:!!(o.procedimentos?o:r).robotica,
-    ...auxIn(o),rateio:!!o.rateio,
+    ...auxIn(r.realizada?o:r.equipePrevista||{}),hon:honDe(o.honorarios||r.honorarios),rateio:!!o.rateio,
     opme:o.opme?(o.opme==='Não'?'Não':'Sim'):(r.opme&&r.opme!=='Não'?'Sim':'Não'),
     opmeDesc:o.opme&&o.opme!=='Não'?o.opme:(r.opme&&r.opme!=='Não'&&!/^Sim, sem/.test(r.opme)?r.opme:''),
     destino:o.destino||'Enfermaria / apartamento',declaro:!!o.declaracao,obs:o.obs||''};
@@ -489,7 +541,7 @@ function opProblems(){
   if(R.procs.some(x=>x.livre&&!String(x.desc).trim()))p.push('Descrição do procedimento com código digitado');
   p.push(...faltaProc('op-procs'));
   if(!R.declaro)p.push('Declaração de que a cirurgia foi realizada');
-  p.push(...auxFalta(R),...rateioFalta(R));
+  p.push(...auxFalta(R),...rateioFalta(R),...honFalta('op'));
   return p;
 }
 $('fo').addEventListener('submit',async e=>{
@@ -501,7 +553,7 @@ $('fo').addEventListener('submit',async e=>{
     const em=new Date().toISOString();
     const realizada={data:R.data,inicio:R.inicio,fim:R.fim,carater:R.carater,
       ...saiProcs('op-procs'),
-      robotica:!!R.robotica,...auxOut(R),rateio:!!R.rateio,
+      robotica:!!R.robotica,...auxOut(R),...honSai('op'),rateio:!!R.rateio,
       opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',destino:R.destino,declaracao:true,obs:R.obs.trim(),registradoEm:em};
     const x=DB.envios.find(y=>y.r.protocolo===R.prot);if(!x)throw new Error('relatório não encontrado neste celular');
     x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;delete x.r.autoFalhou;save();
