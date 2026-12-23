@@ -8,7 +8,7 @@ const Nuvem=(()=>{
   const erro=(m,st)=>Object.assign(new Error(m),{status:st});
   async function req(cam,{metodo='POST',corpo,token,cab={}}={}){
     let r;
-    try{r=await fetch(URL_+cam,{method:metodo,headers:{apikey:CH,...(token?{Authorization:'Bearer '+token}:{}),...(corpo instanceof Blob?{}:{'Content-Type':'application/json'}),...cab},body:corpo===undefined?undefined:corpo instanceof Blob?corpo:JSON.stringify(corpo)})}
+    try{r=await fetch(URL_+cam,{method:metodo,headers:{apikey:CH,...(token?{Authorization:'Bearer '+token}:{}),...(corpo instanceof Blob||corpo instanceof FormData?{}:{'Content-Type':'application/json'}),...cab},body:corpo===undefined?undefined:corpo instanceof Blob||corpo instanceof FormData?corpo:JSON.stringify(corpo)})}
     catch{throw erro('sem conexão com a internet',0)}
     const t=await r.text();let j=null;try{j=t?JSON.parse(t):null}catch{}
     if(!r.ok)throw Object.assign(erro(j?.message||j?.msg||j?.error_description||'erro '+r.status,r.status),{cod:String(j?.error_code||j?.code||j?.error||''),dup:r.status===409||String(j?.statusCode)==='409'});
@@ -51,9 +51,17 @@ const Nuvem=(()=>{
     }
     return id;
   }
+  /* Carteiro: manda o relatório por e-mail ao cadastro e não guarda nada no banco. */
+  async function mandar(r,arqs,avisos=[]){
+    const {enviadoEm,enviadoComo,nuvem,autoFalhou,...rel}=r,f=new FormData();
+    if(arqs.reduce((t,a)=>t+a.size,0)>16e6)throw erro('os anexos são grandes demais para o envio automático',413);
+    f.append('relatorio',JSON.stringify({...rel,avisos}));for(const a of arqs)f.append('arquivo',a,a.name);
+    const j=await req('/functions/v1/enviar-email',{token:await token(),corpo:f});
+    if(!j?.ok)throw erro(j?.motivo==='nao_configurado'?'o envio automático ainda não foi ligado pela cooperativa':'o e-mail não saiu',502);
+  }
   const T='/rest/v1/modelos';
   const modelos=async()=>req(T+'?select=id,nome,dados&order=nome',{metodo:'GET',token:await token()});
   const salvarModelo=async(nome,dados)=>(await req(T+'?on_conflict=user_id,nome&select=id',{token:await token(),cab:{Prefer:'resolution=merge-duplicates,return=representation'},corpo:{nome,dados}}))[0].id;
   const apagarModelo=async id=>req(T+'?id=eq.'+encodeURIComponent(id),{metodo:'DELETE',token:await token()});
-  return {entrar,sair,gravar,modelos,salvarModelo,apagarModelo,get sessao(){return s}};
+  return {entrar,sair,gravar,mandar,modelos,salvarModelo,apagarModelo,get sessao(){return s}};
 })();

@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#5C887C">
+<meta name="theme-color" content="#3F6891">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Coopercolo">
 <title>Relatório cirúrgico Coopercolo · versão de teste</title>
-<link rel="icon" href="icon.svg">
-<link rel="apple-touch-icon" href="icon.svg">
+<link rel="icon" href="icone-192.png" type="image/png">
+<link rel="apple-touch-icon" sizes="180x180" href="icone-180.png">
 <link rel="manifest" href="manifest.json">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -56,6 +56,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible{outline:3px solid v
 .btn{min-height:48px;padding:10px 18px;border-radius:12px;border:0;background:var(--grn);color:#fff;font-weight:600;cursor:pointer}
 .btn.ghost{background:transparent;color:var(--ink);border:1.5px dashed var(--line);width:100%}
 .btn.big{width:100%;background:var(--acc);color:#1b0d00;font-size:18px;min-height:56px}
+.box.warn{background:#fff3dc;border:1.5px solid var(--acc)}.box.warn p{margin:6px 0 0;font-size:15px}
+.papel{margin-top:10px}.papel label{margin-top:0}
+.btn.sair{background:#fff;color:var(--ink);border:1.5px solid var(--grn);min-height:44px}
 .btn:disabled{opacity:.55;cursor:wait}
 .chk{display:flex;gap:12px;align-items:flex-start;padding:14px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);cursor:pointer;font-size:16px;color:var(--ink);margin:12px 0 0}
 .chk input{width:24px;height:24px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
@@ -109,6 +112,31 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 .steps li{margin:6px 0}
 .mailto{font-weight:700;color:var(--blue);word-break:break-all}
 @media (prefers-reduced-motion:no-preference){.sheet:not([hidden]){animation:up .18s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+/* visual azul (0.7) */
+.done .prot{color:#3F6891}
+:root{--mut:#222222;--line:#5C887C;--card:#ffffff;--bad:#b3261e;--ok:#3F6891}
+label,.hint,.small,.card .meta,.sheet li.more{color:#222222}
+label{font-weight:600;font-size:15px}.hint,.small{font-size:15px}
+label b{color:#3F6891}
+input,select,textarea,.pick,.proc,.chk,.card,.seg button{border-width:2px}
+.pick em{color:#3F6891;font-weight:500}::placeholder{color:#3F6891;opacity:1}
+.lnk{color:#3F6891;font-weight:600}
+.tag.okk{background:#3F6891}
+nav.tabs{border-top:2px solid #222222}nav.tabs button{color:#222222;font-size:15px;border-top-width:5px}
+.top .eb{color:#3F6891}
+
+body{background:#D8E8E3}
+.beta{background:#FFB94E;color:#222222}
+.top{padding:0 0 18px;border-bottom:0;background:#3F6891;color:#fff}
+.top div{max-width:none}.top .lg{display:block;background:#fff;padding:12px 16px}
+.top .eb,.top h1,.top #sub{padding:0 16px;max-width:752px;margin-inline:auto}.top .eb{color:#fff;margin-top:16px}
+.btn{background:#3F6891}.btn.ghost{background:#fff;border:2px solid #3F6891;color:#3F6891}.btn.sair{background:#fff;border-color:#3F6891;color:#3F6891}
+.btn.big{background:#FFB94E;color:#222222;font-weight:700}
+.box{background:#fff;border:2px solid #3F6891}.box.warn{background:#fff3dc;border-color:#FFB94E}.box.ok{background:#3F6891}
+section.blk{background:#fff;border:0;border-radius:16px;padding:18px 16px;margin:14px 0}
+section.blk h2{font-weight:800;font-size:23px;color:#3F6891}section.blk h2 span{background:#3F6891}
+.proc{background:#fff}.seg button[aria-pressed=true]{background:#3F6891;border-color:#3F6891;font-weight:600}
+nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#3F6891}
 </style>
 </head>
 <body>
@@ -122,14 +150,14 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 
 <main>
 <div class="box" id="conta">
-<div id="conta-in"><div class="top2"><span>Tem login da cooperativa? Seus relatórios vão direto para o sistema.</span><button type="button" class="btn" id="conta-abrir">Entrar</button></div>
+<div id="conta-in"><div class="top2"><span>Tem login da cooperativa? Seus relatórios vão sozinhos, sem abrir o e-mail.</span><button type="button" class="btn" id="conta-abrir">Entrar</button></div>
 <form id="conta-f" hidden>
 <label for="conta-email">E-mail</label><input id="conta-email" type="email" autocomplete="username" required>
 <label for="conta-senha">Senha</label><input id="conta-senha" type="password" autocomplete="current-password" required>
-<div class="toolbar"><button class="btn" id="conta-go" type="submit">Entrar no sistema</button></div>
+<div class="toolbar"><button class="btn" id="conta-go" type="submit">Entrar</button></div>
 <p class="small" style="margin:0">Esqueceu a senha? Fale com a cooperativa.</p>
 </form><p class="err" id="conta-msg" aria-live="polite" style="margin:0"></p></div>
-<div id="conta-ok" class="top2" hidden><span>Você entrou como <strong id="conta-nome"></strong></span><button type="button" class="lnk" id="conta-sair">Sair</button></div>
+<div id="conta-ok" class="top2" hidden><span>Você entrou como <strong id="conta-nome"></strong></span><button type="button" class="btn sair" id="conta-sair">Sair</button></div>
 </div>
 <!-- ============ NOVO RELATÓRIO ============ -->
 <div class="view" id="v-novo">
@@ -168,6 +196,8 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div>
 <label>Convênio <b>*</b></label>
 <button type="button" class="pick" id="p-conv" data-pick="conv"><em>Toque para escolher o convênio</em></button>
+<div id="cassi-wrap" hidden><label>Qual é o plano? <b>*</b></label><div class="seg" data-seg="cassi"><button type="button" data-v="Cassi">Cassi</button><button type="button" data-v="Cassi Vida">Cassi Vida</button></div></div>
+<div id="plan-wrap" hidden><label for="valor-pl">Valor dos honorários (R$) <b>*</b></label><input id="valor-pl" data-k="valorPl" inputmode="decimal" placeholder="Ex.: 5.000,00"><p class="hint">No Planserv, quem define o valor é o médico. Vai só para a equipe da Coopercolo, não sai no relatório para o convênio.</p></div>
 <div id="prest-wrap" hidden><label for="prest">Código do prestador (Coopercolo neste convênio)</label><input id="prest" data-k="prest"><p class="hint">Preenchido pelo Manual Fature Certo. Sai no relatório médico, ao lado de “honorários cobrados via Coopercolo”, para o hospital colocar na guia de solicitação.</p></div>
 </section>
 
@@ -209,13 +239,10 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <section class="blk" id="s-proc"><h2><span></span>Procedimentos (CBHPM)</h2>
 <div id="procs"></div>
 <button type="button" class="btn ghost" id="add-proc">+ Adicionar procedimento</button>
-<label>Técnica / via de acesso <b>*</b></label>
-<div class="seg" data-seg="tecnica"><button type="button" data-v="Convencional (aberta)">Convencional (aberta)</button><button type="button" data-v="Videolaparoscopia">Videolaparoscopia</button><button type="button" data-v="Robótica">Robótica</button><button type="button" data-v="Endoscópica / histeroscópica">Endoscópica / histeroscópica</button><button type="button" data-v="Via perineal / anal">Via perineal / anal</button></div>
-<div id="via-wrap">
-<label>Todos os procedimentos pela mesma via? <b>*</b></label>
-<div class="seg" data-seg="mesmaVia"><button type="button" data-v="Sim">Sim, mesma via</button><button type="button" data-v="Não">Não, vias diferentes</button></div>
-<p class="hint">O convênio paga diferente quando há mais de um procedimento. Sem esta resposta, a equipe precisa ligar para você.</p>
-</div>
+<label class="chk"><input type="checkbox" id="robo" data-k="robotica"><span>Cirurgia robótica</span></label>
+<div id="endo-wrap" hidden><label for="grau-endo">Grau da endometriose (Promédica) <b>*</b></label>
+<select id="grau-endo" data-k="grauEndo"><option value="">Escolha o grau</option><option value="Grau 1: sem comprometimento intestinal e sem histerectomia (pacote 31000018)">Grau 1: sem comprometimento intestinal e sem histerectomia</option><option value="Grau 2: com comprometimento intestinal ou com histerectomia (pacote 31000019)">Grau 2: com comprometimento intestinal ou com histerectomia</option><option value="Grau 3: com comprometimento intestinal e com histerectomia (pacote 31000020)">Grau 3: com comprometimento intestinal e com histerectomia</option></select>
+<p class="hint">A Promédica paga por grau. Sem esta resposta, a equipe precisa ligar para você.</p></div>
 </section>
 
 <section class="blk" id="s-opme"><h2><span></span>OPME e materiais</h2>
@@ -243,10 +270,10 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div style="padding:20px 0 8px">
 <button class="btn big" id="enviar" type="submit">Gerar e enviar relatório</button>
 <div style="margin-top:12px"><button type="button" class="btn" style="width:100%" id="mod-save">Salvar como modelo</button>
-<div id="mod-box" hidden style="margin-top:10px"><label for="mod-nome">Nome do modelo</label><input id="mod-nome" placeholder="Ex.: Vesícula por vídeo"><p class="hint">Guarda CID, procedimentos, técnica, OPME, indicação e observações. Os dados do paciente e o convênio não entram.</p><div class="toolbar"><button type="button" class="btn" id="mod-ok">Salvar modelo</button><button type="button" class="btn ghost" id="mod-cancel" style="width:auto">Cancelar</button></div></div>
+<div id="mod-box" hidden style="margin-top:10px"><label for="mod-nome">Nome do modelo</label><input id="mod-nome" placeholder="Ex.: Vesícula por vídeo"><p class="hint">Guarda CID, procedimentos, vias, OPME, indicação e observações. Os dados do paciente e o convênio não entram.</p><div class="toolbar"><button type="button" class="btn" id="mod-ok">Salvar modelo</button><button type="button" class="btn ghost" id="mod-cancel" style="width:auto">Cancelar</button></div></div>
 <p class="hint" id="mod-msg" aria-live="polite"></p></div>
 <p class="hint" id="prog" aria-live="polite"></p>
-<p class="small">O app gera os PDFs no seu celular e abre o compartilhamento. Escolha o seu e-mail e mande para <strong>cadastro@coopercolo.com.br</strong>. <span data-sem>Os dados do paciente ficam só neste celular e no e-mail que você enviar.</span><span data-com hidden>Como você entrou com o seu login, o relatório e os anexos também são gravados no sistema da cooperativa.</span></p>
+<p class="small"><span data-sem>O app gera os PDFs no seu celular e abre o compartilhamento. Escolha o seu e-mail e mande para <strong>cadastro@coopercolo.com.br</strong>. Os dados do paciente ficam só neste celular e no e-mail que você enviar.</span><span data-com hidden>Como você entrou com o seu login, o relatório e os anexos vão sozinhos para o e-mail do cadastro da Coopercolo.</span></p>
 </div>
 </form>
 
@@ -254,9 +281,11 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <h2 id="done-t">Relatório pronto</h2>
 <p>Número do protocolo</p>
 <div class="prot" id="prot"></div>
-<div class="box ok" id="ok-box" role="status" hidden><strong>✓ Relatório recebido com sucesso pelo sistema da cooperativa</strong><br><span class="small" style="color:inherit">Guarde o número do protocolo acima.</span></div>
+<div class="box ok" id="ok-box" role="status" hidden><strong>✓ Relatório enviado com sucesso</strong><br><span class="small" style="color:inherit">A Coopercolo já recebeu o relatório com os anexos. Não precisa mandar mais nada.</span></div>
+<p class="hint" id="nuvem-st" aria-live="polite"></p>
+<div id="manual">
 <div class="box" style="text-align:start">
-<strong>Agora mande também por e-mail</strong>
+<strong>Agora é só enviar para a Coopercolo</strong>
 <ol class="steps">
 <li>A tela de compartilhar abre sozinha. Se não abrir, toque em <strong>Enviar</strong> abaixo.</li>
 <li>Escolha o seu app de e-mail (Gmail, Mail ou Outlook).</li>
@@ -265,7 +294,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 </div>
 <p><button class="btn big" id="done-share" type="button">Enviar</button></p>
 <p class="hint" id="share-st" aria-live="polite"></p>
-<p class="hint" id="nuvem-st" aria-live="polite"></p>
+</div>
 <p><button class="btn ghost" id="outro" type="button" style="width:auto">Fazer outro relatório</button></p>
 <details class="card" style="text-align:start"><summary>Salvar este relatório como modelo</summary>
 <label for="dm-nome">Nome do modelo</label><input id="dm-nome" placeholder="Ex.: Vesícula por vídeo">
@@ -280,7 +309,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <div class="toolbar"><input id="q-meus" type="search" placeholder="Buscar por paciente, convênio ou protocolo"></div>
 <div id="meus-list"></div>
 <details class="card" style="margin-top:28px"><summary>Sobre esta versão de teste</summary>
-<p class="small">Esta é a versão de teste do app da Coopercolo. <span data-sem>Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</span><span data-com hidden>Os relatórios ficam guardados neste aparelho e, com o seu login, também no sistema da cooperativa. O envio por e-mail continua valendo.</span></p>
+<p class="small">Esta é a versão de teste do app da Coopercolo. <span data-sem>Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</span><span data-com hidden>Os relatórios ficam guardados só neste aparelho, neste navegador. Com o seu login, a cooperativa recebe o e-mail automaticamente. Só os seus modelos ficam na sua conta.</span></p>
 <p class="small">Encontrou um erro ou tem uma sugestão? Mande para cadastro@coopercolo.com.br com o assunto “App piloto”.</p>
 <p><button type="button" class="btn ghost" id="wipe" style="width:auto">Apagar todos os dados deste celular</button></p>
 <p class="small" id="wipe-msg"></p>
@@ -309,12 +338,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <p class="hint" style="margin:0 0 12px">Já vêm do pedido. Remova o que não foi feito e acrescente o que foi feito a mais.</p>
 <div id="op-procs"></div>
 <button type="button" class="btn ghost" id="op-add-proc">+ Adicionar procedimento</button>
-<label>Técnica / via de acesso <b>*</b></label>
-<div class="seg" data-rseg="tecnica"><button type="button" data-v="Convencional (aberta)">Convencional (aberta)</button><button type="button" data-v="Videolaparoscopia">Videolaparoscopia</button><button type="button" data-v="Robótica">Robótica</button><button type="button" data-v="Endoscópica / histeroscópica">Endoscópica / histeroscópica</button><button type="button" data-v="Via perineal / anal">Via perineal / anal</button><button type="button" data-v="Convertida (vídeo para aberta)">Convertida (vídeo para aberta)</button></div>
-<div id="op-via-wrap">
-<label>Todos pela mesma via? <b>*</b></label>
-<div class="seg" data-rseg="mesmaVia"><button type="button" data-v="Sim">Sim, mesma via</button><button type="button" data-v="Não">Não, vias diferentes</button></div>
-</div>
+<label class="chk"><input type="checkbox" id="op-robo" data-r="robotica"><span>Cirurgia robótica</span></label>
 </section>
 
 <section class="blk"><h2><span></span>Equipe</h2>
@@ -369,7 +393,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 <ul id="sh-list"></ul>
 </div>
 
-<script src="nuvem.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="nuvem.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

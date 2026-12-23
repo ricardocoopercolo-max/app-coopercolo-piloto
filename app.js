@@ -1,5 +1,5 @@
 {
-const VERSAO='piloto 0.3 (23/12/2026)';
+const VERSAO='piloto 0.7 (23/12/2026)';
 const CAD='cadastro@coopercolo.com.br';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -19,13 +19,15 @@ try{const t=localStorage.getItem(KEY);if(t)DB=Object.assign(DB,JSON.parse(t))}ca
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));return true}catch{return false}};
 const anexosMem={}; // arquivos ficam só na memória até fechar a página
 
-const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],tecnica:'',mesmaVia:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
+const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],robotica:false,princMan:false,cassi:'',grauEndo:'',valorPl:'',opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
 let S=blank(),R={procs:[]},files=[],opFiles=[],L={cbhpm:[],hospitais:[],convenios:[]},CID=null,COOP=[],MED={},cur='novo';
 S.med={nome:DB.perfil.nome||'',crm:DB.perfil.crm||''};
 
 /* ---------- listas ---------- */
 fetch('listas.json').then(r=>r.json()).then(j=>{L=j}).catch(()=>{});
 fetch('cooperados.json').then(r=>r.json()).then(a=>{COOP=a.map(([nome,crm,esp])=>({nome,crm:crmKey(crm),esp,n:norm(nome+' '+crm)}));COOP.forEach(c=>MED[c.crm]=c.nome);if(shKind==='coop')renderSheet();crmCheck()}).catch(()=>{});
+let ORD={cbhpm:{},promedica:{}};
+fetch('ordem.json').then(r=>r.json()).then(j=>{ORD=j;renderProcs();if(cur==='op')renderProcs('op-procs')}).catch(()=>{});
 let cidP=null;
 const loadCid=()=>cidP||(cidP=fetch('cid10.json').then(r=>r.json()).then(a=>CID=a.map(([c,d])=>({c,d,n:norm(c.replace('.','')+' '+c+' '+d)}))));
 
@@ -72,10 +74,41 @@ function cpfOk(d){
 }
 
 /* ---------- procedimentos ---------- */
-const PL={procs:{arr:()=>S.procs,via:'via-wrap'},'op-procs':{arr:()=>R.procs,via:'op-via-wrap'}};
-const newProc=()=>({cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false});
+const PL={procs:{arr:()=>S.procs,st:()=>S,conv:()=>S.conv},'op-procs':{arr:()=>R.procs,st:()=>R,conv:()=>R.convenio}};
+/* Principal: vem marcado o de maior valor na tabela do convênio (ordem.json traz só a ordem, sem valores). */
+const ehProm=c=>/promedica/.test(norm(c)),comCod=a=>a.filter(p=>p.cod);
+const nivel=(id,p)=>ORD[ehProm(PL[id].conv())?'promedica':'cbhpm']?.[p.cod];
+function sugerido(id){const a=comCod(PL[id].arr());if(a.length<2||a.some(p=>nivel(id,p)==null))return null;return a.reduce((m,p)=>nivel(id,p)>nivel(id,m)?p:m)}
+function setPrinc(a,p){const c=comCod(a),old=c.find(x=>x.princ);if(old===p)return;
+  if(c.length===2&&old){old.via=p.via||'';p.via=''}else c.forEach(x=>x.via='');
+  a.forEach(x=>x.princ=x===p)}
+function acerta(id){const st=PL[id].st(),a=PL[id].arr(),c=comCod(a);
+  a.forEach(p=>{if(!p.cod){p.princ=false;p.via=''}});
+  if(c.length<2){c.forEach(p=>{p.princ=false;p.via=''});st.princMan=false;return}
+  const at=c.find(p=>p.princ);if(!at)st.princMan=false;
+  if(!st.princMan){const g=sugerido(id);if(!g)c.forEach(p=>p.princ=false);else if(!at||nivel(id,g)!==nivel(id,at))setPrinc(a,g)}}
+const faltaProc=id=>{acerta(id);const a=comCod(PL[id].arr()),f=[];if(a.length>1){if(!a.some(p=>p.princ))f.push('Qual é o procedimento principal');
+  else if(!ehProm(PL[id].conv())&&a.some(p=>!p.princ&&!p.via))f.push('A via de acesso de cada procedimento secundário (mesma via ou via diferente)')}return f};
+/* o que vai no relatório */
+function saiProcs(id){acerta(id);const a=comCod(PL[id].arr()),g=PL[id].st().princMan?sugerido(id):null,m=a.find(p=>p.princ);
+  return{procedimentos:a.map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre,papel:a.length<2?'Único':x.princ?'Principal':'Secundário',via:a.length>1&&!x.princ?x.via||'':''})),
+    principalEscolhido:!!PL[id].st().princMan,principalMaiorValor:g&&m&&nivel(id,g)>nivel(id,m)?{codigo:g.cod,descricao:g.desc}:null}}
+const papelTxt=x=>x.papel==='Único'?'Único':x.papel==='Principal'?'Principal':x.papel?(x.via||'Secundário'):'';
+/* recados para a equipe: vão só no e-mail e no relatório interno, nunca na solicitação ao convênio */
+function avisos(r){const o=r.realizada||r,l=[];
+  if(o.principalMaiorValor){const m=(o.procedimentos||[]).find(p=>p.papel==='Principal');l.push(`O médico escolheu como principal ${m?.codigo} ${m?.descricao}. Pela tabela, o de maior valor é ${o.principalMaiorValor.codigo} ${o.principalMaiorValor.descricao}.`)}
+  if(r.grauEndometriose)l.push('Endometriose (Promédica): '+r.grauEndometriose+'.');
+  if(r.valorMedico)l.push('Valor informado pelo médico (Planserv): '+r.valorMedico+'.');
+  if(o.robotica)l.push('Cirurgia robótica.');
+  if(r.realizada?.rateio===true)l.push('O médico pediu o rateio dos honorários entre os componentes da equipe.');
+  return l}
+const ehCassi=()=>/^cassi\b/.test(norm(S.conv)),ehPlan=()=>/planserv/.test(norm(S.conv));
+const ehEndo=()=>ehProm(S.conv)&&(/^N80/.test(S.cid?.c||'')||/^N80/.test(S.cid2?.c||'')||S.procs.some(p=>/endometrios/.test(norm(p.desc))));
+function extras(){$('cassi-wrap').hidden=!ehCassi();$('plan-wrap').hidden=!ehPlan();$('endo-wrap').hidden=!ehEndo()}
+const newProc=()=>({cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false,princ:false,via:''});
 function renderProcs(id='procs'){
-  const a=PL[id].arr(),pre=id==='procs'?'p':'o';
+  acerta(id);if(id==='procs')extras();
+  const a=PL[id].arr(),st=PL[id].st(),pre=id==='procs'?'p':'o',mult=comCod(a).length>1,prom=ehProm(PL[id].conv()),sug=mult?sugerido(id):null,at=a.find(p=>p.princ);
   $(id).innerHTML=a.map((p,i)=>`<div class="proc">
 ${a.length>1?`<button type="button" class="del" data-del="${i}">Remover</button>`:''}
 <label>Procedimento ${i+1} <b>*</b></label>
@@ -84,14 +117,27 @@ ${p.livre?`<label for="${pre}d-${i}">Descrição do procedimento</label><input i
 <div class="row">
 <div><label for="${pre}q-${i}">Quantidade</label><input id="${pre}q-${i}" type="number" min="1" inputmode="numeric" data-pq="${i}" value="${esc(p.qtd)}"></div>
 <div><label for="${pre}l-${i}">Lado</label><select id="${pre}l-${i}" data-pl="${i}">${['Não se aplica','Direito','Esquerdo','Bilateral'].map(o=>`<option${o===p.lado?' selected':''}>${o}</option>`).join('')}</select></div>
-</div></div>`).join('');
-  $(PL[id].via).hidden=a.length<2;
+</div>${mult&&p.cod?papelHTML(p,i):''}</div>`).join('');
+  function papelHTML(p,i){
+    if(p.princ)return `<div class="papel"><span class="tag okk">Principal</span> <span class="small">${st.princMan?'Escolhido por você.':'É o de maior valor na tabela.'}</span>${st.princMan&&sug&&nivel(id,sug)!==nivel(id,p)?'<button type="button" class="lnk" data-auto>Voltar ao de maior valor</button>':''}</div>`;
+    if(st.pergunta===p)return `<div class="box warn" role="alert"><strong>Mudar o principal reduz o valor da cirurgia</strong><p>${esc(p.desc)} vale menos na tabela do que ${esc(at.desc)}. O principal é pago inteiro, e os outros, só em parte. Se você trocar, o valor total cai.</p><div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn" data-nao>Manter como está</button><button type="button" class="btn sair" data-sim="${i}">Trocar mesmo assim</button></div></div>`;
+    const troca=`<button type="button" class="lnk" data-princ="${i}">${at?'Tornar este o principal':'Este é o principal'}</button>`;
+    if(!at)return `<div class="papel"><span class="small">Qual é o principal?</span> ${troca}</div>`;
+    return `<div class="papel">${prom?'<span class="tag">Secundário</span> ':`<label>Via de acesso, em relação ao principal <b>*</b></label><div class="seg">${['Mesma via','Via diferente'].map(v=>`<button type="button" data-via="${i}" data-v="${v}" aria-pressed="${p.via===v}">${v}</button>`).join('')}</div>`}${troca}</div>`;
+  }
 }
 for(const id of Object.keys(PL)){
   const el=$(id),A=()=>PL[id].arr();
   el.addEventListener('click',e=>{
-    const d=e.target.closest('[data-del]');if(d){A().splice(+d.dataset.del,1);renderProcs(id);return}
-    const p=e.target.closest('[data-pickproc]');if(p){const i=+p.dataset.pickproc;openSheet('cbhpm',v=>{Object.assign(A()[i],v);renderProcs(id)})}
+    const d=e.target.closest('[data-del]');if(d){PL[id].st().pergunta=null;A().splice(+d.dataset.del,1);renderProcs(id);return}
+    const st=PL[id].st(),b=e.target.closest('button');
+    if(b?.dataset.via){A()[+b.dataset.via].via=b.dataset.v;renderProcs(id);return}
+    if(b&&'auto' in b.dataset){st.princMan=false;st.pergunta=null;renderProcs(id);return}
+    if(b&&'nao' in b.dataset){st.pergunta=null;renderProcs(id);return}
+    if(b?.dataset.princ||b?.dataset.sim){const a=A(),q=a[+(b.dataset.princ||b.dataset.sim)],at=a.find(x=>x.princ);
+      if(b.dataset.princ&&at&&nivel(id,q)<nivel(id,at)){st.pergunta=q;renderProcs(id);return}
+      st.pergunta=null;setPrinc(a,q);const g=sugerido(id);st.princMan=!(g&&nivel(id,g)===nivel(id,q));renderProcs(id);return}
+    const p=e.target.closest('[data-pickproc]');if(p){const i=+p.dataset.pickproc;openSheet('cbhpm',v=>{Object.assign(A()[i],v,{princ:false,via:''});PL[id].st().pergunta=null;renderProcs(id)})}
   });
   const upd=e=>{const t=e.target,a=A();
     if(t.dataset.pq)a[+t.dataset.pq].qtd=Math.max(1,parseInt(t.value)||1);
@@ -107,7 +153,7 @@ $('op-add-proc').onclick=()=>addProc('op-procs');
 /* ---------- busca (folha de seleção) ---------- */
 let shKind=null,shCb=null,shItems=[];
 const TIT={conv:'Convênio',hosp:'Hospital',cid:'CID principal',cid2:'CID secundário',cbhpm:'Procedimento CBHPM',coop:'Escolher auxiliar'};
-document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick;openSheet(k,v=>{S[k]=v;if(k==='conv')S.prest=prestDe(v);fill()})});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;const k=b.dataset.pick;openSheet(k,v=>{S[k]=v;if(k==='conv'){S.prest=prestDe(v);S.cassi=/vida/i.test(v)?'Cassi Vida':''}fill()})});
 function openSheet(kind,cb){
   shKind=kind;shCb=cb;$('sh-t').textContent=TIT[kind];$('sh-q').value='';
   $('sh-q').placeholder=kind==='coop'?'Digite parte do nome ou do CRM':kind==='conv'||kind==='hosp'?'Digite o nome':'Digite o código ou o nome';
@@ -216,7 +262,7 @@ async function pdfBlob(r){
   const need=h=>{if(y+h>H-16){d.addPage();y=M+4}};
   const head=t=>{need(16);y+=5;fn('bold',13);tc('#5C887C');d.text(t,M,y);y+=2;d.setDrawColor('#AFDACE');d.setLineWidth(.4);d.line(M,y,M+CW,y);y+=6};
   const row=(l,v)=>{if(v==null||String(v).trim()==='')return;fn('normal',11);const ls=d.splitTextToSize(String(v),CW-40);need(ls.length*5+1.5);fn('bold',9);tc('#5C887C');d.text(l,M,y);fn('normal',11);tc('#222222');d.text(ls,M+40,y);y+=ls.length*5+1.5};
-  const pl=a=>(a||[]).map(x=>`${x.codigo} ${x.descricao||''}${x.quantidade>1?' ('+x.quantidade+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+x.lado:''}`).join('\n');
+  const pl=a=>(a||[]).map(x=>`${x.codigo} ${x.descricao||''}${x.quantidade>1?' ('+x.quantidade+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+x.lado:''}${papelTxt(x)?' – '+papelTxt(x).toLowerCase():''}`).join('\n');
   const lh=56*218/700;if(lg)d.addImage(lg,'JPEG',M,y,56,lh);y+=lh+8;
   fn('bold',9);tc('#3F6891');d.setCharSpace(.6);d.text('RELATÓRIO CIRÚRGICO · COOPERCOLO',M,y);d.setCharSpace(0);y+=9;
   fn('bold',20);tc('#FFB94E');d.text(o?(urg?'Cirurgia de urgência realizada':'Cirurgia realizada'):'Pedido de autorização cirúrgica',M,y);y+=7;
@@ -225,9 +271,10 @@ async function pdfBlob(r){
   head('Paciente');row('Nome',r.paciente?.nome);row('CPF',r.paciente?.cpf);row('Nascimento',fmtD(r.paciente?.nascimento));row('Telefone',r.paciente?.telefone);row('Convênio',r.convenio);row('Cód. prestador',r.codPrestador);row('Carteirinha',r.paciente?.carteirinha);
   head(urg?'Dados da cirurgia':'Pedido');row('Hospital',r.hospital);if(!urg)row('Data prevista',fmtD(r.dataCirurgia));row('Regime',[r.regime,r.carater].filter(Boolean).join(' · '));
   row('CID',[r.cid&&r.cid.c+' '+r.cid.d,r.cid2&&r.cid2.c+' '+r.cid2.d].filter(Boolean).join('\n'));
-  if(!urg){row('Procedimentos',pl(r.procedimentos));row('Técnica',r.tecnica);row('Mesma via',r.mesmaVia);row('OPME',r.opme)}
+  if(!urg){row('Procedimentos',pl(r.procedimentos));row('Técnica',r.robotica?'Robótica':r.tecnica);row('OPME',r.opme)}
   row(urg?'Justificativa':'Indicação',r.indicacao);row('Observações',r.observacoes);
-  if(o){head('Cirurgia realizada');row('Data',fmtD(o.data)+(o.inicio?' · '+o.inicio+(o.fim?' às '+o.fim:''):''));row('Caráter',o.carater);row('Procedimentos',pl(o.procedimentos));row('Técnica',o.tecnica);row('Mesma via',o.mesmaVia);
+  const av=avisos(r).filter(t=>!/rateio|robótica/.test(t));if(av.length)row('Para a equipe',av.join('\n'));
+  if(o){head('Cirurgia realizada');row('Data',fmtD(o.data)+(o.inicio?' · '+o.inicio+(o.fim?' às '+o.fim:''):''));row('Caráter',o.carater);row('Procedimentos',pl(o.procedimentos));row('Técnica',o.robotica?'Robótica':o.tecnica);
     head('Equipe');
     const rows=[['Cirurgião',r.medico?.nome||'',r.medico?.crm||'','Cooperado'],...auxList(o).map(a=>[a.f,a.nome||'Sem nome',a.crm||'não informado',a.sit])],cw=[30,82,28,38];
     need(14);d.setFillColor('#5C887C');d.rect(M,y-5,CW,7.5,'F');fn('bold',10);tc('#FFFFFF');let x=M+2;['Função','Nome','CRM','Situação'].forEach((h,i)=>{d.text(h,x,y);x+=cw[i]});y+=7.5;
@@ -251,12 +298,13 @@ async function pdfAut(r){
   const pac=r.paciente||{},procs=(urgR&&o?.procedimentos?.length?o.procedimentos:r.procedimentos)||[];
   par(`Ao convênio ${r.convenio||''} — setor de autorizações, por intermédio do ${r.hospital||''}.`);
   par(`Atesto que o(a) paciente Sr(a). ${String(pac.nome||'').toUpperCase()}, CPF ${pac.cpf||''}${pac.carteirinha?', carteirinha nº '+pac.carteirinha:''}, está sob meus cuidados${r.indicacao?' e apresenta '+minus(r.indicacao):''}, quadro que configura o diagnóstico de ${minus(r.cid?.d)} (CID-10 ${r.cid?.c||''}${r.cid2?'; secundário: '+minus(r.cid2.d)+', CID-10 '+r.cid2.c:''}).`);
-  const via=procs.length>1?(r.mesmaVia==='Sim'?' Todos os procedimentos serão realizados pela mesma via de acesso.':' Os procedimentos serão realizados por vias de acesso diferentes.'):'';
-  if(urgR&&o)par(`Diante disso, realizei em caráter de URGÊNCIA, em ${fmtD(o.data)}, no ${r.hospital||''}, tratamento cirúrgico por ${minus(o.tecnica||r.tecnica)}, e solicito autorização dos procedimentos abaixo, da tabela CBHPM.`+(o.mesmaVia&&procs.length>1?(o.mesmaVia==='Sim'?' Todos os procedimentos foram realizados pela mesma via de acesso.':' Os procedimentos foram realizados por vias de acesso diferentes.'):''));
-  else par(`Diante disso, indico tratamento cirúrgico por ${minus(r.tecnica)} e solicito autorização, em caráter ${r.carater==='Urgência'?'de URGÊNCIA':'eletivo'}, para a realização da cirurgia no ${r.hospital||''}, em regime de ${minus(r.regime)}${r.dataCirurgia?', com data prevista para '+fmtD(r.dataCirurgia):''}, dos procedimentos abaixo, da tabela CBHPM.`+via);
+  const tec=x=>x?.robotica?' por via robótica':x?.tecnica?' por '+minus(x.tecnica):'';
+  if(urgR&&o)par(`Diante disso, realizei em caráter de URGÊNCIA, em ${fmtD(o.data)}, no ${r.hospital||''}, tratamento cirúrgico${tec(o)}, e solicito autorização dos procedimentos abaixo, da tabela CBHPM.`);
+  else par(`Diante disso, indico tratamento cirúrgico${tec(r)} e solicito autorização, em caráter ${r.carater==='Urgência'?'de URGÊNCIA':'eletivo'}, para a realização da cirurgia no ${r.hospital||''}, em regime de ${minus(r.regime)}${r.dataCirurgia?', com data prevista para '+fmtD(r.dataCirurgia):''}, dos procedimentos abaixo, da tabela CBHPM.`);
+  if(r.grauEndometriose)par('Endometriose: '+minus(r.grauEndometriose.replace(/ \(pacote.*/,''))+'.');
   y+=1;fn('bold',8);tc('#3F6891');d.setCharSpace(.5);d.text('PROCEDIMENTOS SOLICITADOS (CBHPM)',M,y);d.setCharSpace(0);y+=3;
-  const cw=[30,104,26,14];need(9);d.setFillColor('#5C887C');d.rect(M,y,CW,7.5,'F');fn('bold',9.5);tc('#FFFFFF');let x=M+2;['Código','Procedimento','Lado','Qtd.'].forEach((h,i)=>{d.text(h,x,y+5);x+=cw[i]});y+=7.5;
-  procs.forEach((p,i)=>{fn('normal',10);const nl=d.splitTextToSize(String(p.descricao||''),cw[1]-3),h=Math.max(7,nl.length*4.6+2.6);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y,CW,h,'F')}tc('#222222');let x=M+2;[codF(p.codigo),nl,p.lado&&p.lado!=='Não se aplica'?p.lado:'—',String(p.quantidade||1)].forEach((t,j)=>{d.text(t,x,y+4.8);x+=cw[j]});y+=h});
+  const cw=[27,82,22,29,14];need(9);d.setFillColor('#5C887C');d.rect(M,y,CW,7.5,'F');fn('bold',9.5);tc('#FFFFFF');let x=M+2;['Código','Procedimento','Lado','Via','Qtd.'].forEach((h,i)=>{d.text(h,x,y+5);x+=cw[i]});y+=7.5;
+  procs.forEach((p,i)=>{fn('normal',10);const nl=d.splitTextToSize(String(p.descricao||''),cw[1]-3),h=Math.max(7,nl.length*4.6+2.6);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y,CW,h,'F')}tc('#222222');let x=M+2;[codF(p.codigo),nl,p.lado&&p.lado!=='Não se aplica'?p.lado:'—',papelTxt(p)||'—',String(p.quantidade||1)].forEach((t,j)=>{d.text(t,x,y+4.8);x+=cw[j]});y+=h});
   y+=6;
   const om=(o&&urgR?o.opme:r.opme)||'Não';if(om!=='Não')par(`Materiais (OPME) solicitados: ${om}.`);
   if(o){const eq=auxList(o);if(eq.length)par('Equipe cirúrgica: Cirurgião: '+(r.medico?.nome||'')+'; '+eq.map(a=>a.f+': '+(a.nome||'sem nome')+(a.crm?' (CRM '+a.crm+')':'')).join('; ')+'.')}
@@ -273,19 +321,6 @@ async function pdfAut(r){
 }
 
 /* ---------- texto do e-mail ---------- */
-function plain(r){
-  return [`RELATÓRIO CIRÚRGICO – protocolo ${r.protocolo}`,`Médico: ${r.medico?.nome} – CRM ${r.medico?.crm}`,
-  `Paciente: ${r.paciente?.nome} – CPF ${r.paciente?.cpf}${r.paciente?.nascimento?' – nasc. '+fmtD(r.paciente.nascimento):''}`,
-  `Convênio: ${r.convenio}${r.paciente?.carteirinha?' – carteirinha '+r.paciente.carteirinha:''}`,r.codPrestador?`Código do prestador: ${r.codPrestador}`:'',`Hospital: ${r.hospital}`,
-  `Data prevista: ${fmtD(r.dataCirurgia)||'-'} – ${r.regime} – ${r.carater}`,`CID: ${r.cid?.c} ${r.cid?.d}${r.cid2?' | '+r.cid2.c+' '+r.cid2.d:''}`,
-  'Procedimentos:',...(r.procedimentos||[]).map(x=>`  ${x.codigo} ${x.descricao} – qtd ${x.quantidade}${x.lado!=='Não se aplica'?' – '+x.lado:''}`),
-  `Técnica: ${r.tecnica} – mesma via: ${r.mesmaVia}`,`OPME: ${r.opme}`,r.indicacao?`Indicação: ${r.indicacao}`:'',r.observacoes?`Observações: ${r.observacoes}`:'',
-  ...(r.realizada?(o=>['','CIRURGIA REALIZADA',`Data: ${fmtD(o.data)}${o.inicio?' – '+o.inicio+(o.fim?' às '+o.fim:''):''} – ${o.carater}`,'Procedimentos realizados:',
-    ...(o.procedimentos||[]).map(x=>`  ${x.codigo} ${x.descricao} – qtd ${x.quantidade}${x.lado!=='Não se aplica'?' – '+x.lado:''}`),
-    `Técnica: ${o.tecnica} – mesma via: ${o.mesmaVia}`,...auxList(o).map(a=>a.f+': '+a.t),
-    rateioTxt(o)?`Rateio na folha: ${rateioTxt(o)}`:'',`OPME usado: ${o.opme}`,`Destino: ${o.destino}`,o.declaracao?'O médico declara que a cirurgia foi realizada nesta data, com os procedimentos acima.':'',o.obs?`Observações: ${o.obs}`:''])(r.realizada):[])
-  ].filter((x,i,a)=>x!==''||a[i+1]==='CIRURGIA REALIZADA').join('\n');
-}
 const assunto=r=>{const tipo=r.realizada?(r.tipo==='urgencia'?'Cirurgia de urgência realizada':'Cirurgia realizada'):'Pedido de autorização';
   return `[App Coopercolo] ${tipo} – ${r.medico?.nome||''} – ${r.paciente?.nome||''} – ${r.convenio||''} – protocolo ${r.protocolo||''}`};
 
@@ -300,23 +335,28 @@ async function montaArquivos(r){
 }
 function baixar(f){const u=URL.createObjectURL(f),a=document.createElement('a');a.href=u;a.download=f.name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}
 const corpo=r=>{const pos=!!r.realizada;
-  return `Prezados,\n\n${pos?'Segue em anexo o relatório da cirurgia realizada':'Segue em anexo o relatório médico com a solicitação de autorização'} do(a) paciente ${r.paciente?.nome||''}, convênio ${r.convenio||''}, ${r.hospital||''}.\n\nProtocolo ${r.protocolo}.\n\n${r.medico?.nome||''} – CRM ${r.medico?.crm||''}`};
+  return `Prezados,\n\n${pos?'Segue em anexo o relatório da cirurgia realizada':'Segue em anexo o relatório médico com a solicitação de autorização'} do(a) paciente ${r.paciente?.nome||''}, convênio ${r.convenio||''}, ${r.hospital||''}.\n\nProtocolo ${r.protocolo}.${avisos(r).length?'\n\n'+avisos(r).join('\n'):''}\n\n${r.medico?.nome||''} – CRM ${r.medico?.crm||''}`};
 /* ---------- registro central (com login) ---------- */
 const meuCrm=r=>Nuvem.sessao&&crmKey(r.medico?.crm)===Nuvem.sessao.crm;
 const gravando=new Set();
-async function gravarNuvem(r,st){
-  if(!meuCrm(r)||gravando.has(r.protocolo))return;
+/* Durante a validação do app, o relatório só vai por e-mail: nada de paciente fica no banco de dados. */
+async function mandarAuto(r,st){
+  if(!meuCrm(r)||gravando.has(r.protocolo))return false;
   gravando.add(r.protocolo);
   const x=DB.envios.find(y=>y.r.protocolo===r.protocolo),v=r.realizada?.registradoEm||r.criadoEm;
-  const nota=o=>{if(x){x.r.nuvem=o;save()}};
-  nota({pend:true,v});if(st)st.textContent='Gravando no sistema da cooperativa…';
+  const naTela=st?.id==='nuvem-st'&&ultimo?.protocolo===r.protocolo;let ok=false;
+  if(st)st.textContent='Enviando à cooperativa…';
   try{
-    const an=anexosMem[r.protocolo]||[],pdfs=(await montaArquivos(r)).slice(0,an.length?-an.length:undefined);
-    await Nuvem.gravar(JSON.parse(JSON.stringify(r)),pdfs,an);
-    if(!x||(x.r.realizada?.registradoEm||x.r.criadoEm)===v)nota({em:new Date().toISOString(),v});
-    if(st){st.textContent='Gravado no sistema da cooperativa.';if(st.id==='nuvem-st'&&ultimo?.protocolo===r.protocolo){$('ok-box').hidden=false;st.textContent=''}}
-  }catch(e){if(st)st.textContent='Ainda não gravado no sistema da cooperativa: '+(e?.message||e)+'. O relatório está guardado neste celular; tente de novo em “Meus envios”.'}
-  finally{gravando.delete(r.protocolo);if(cur==='meus')renderMeus();renderConta()}
+    await Nuvem.mandar(JSON.parse(JSON.stringify(r)),await montaArquivos(r),avisos(r));ok=true;
+    if(x&&(x.r.realizada?.registradoEm||x.r.criadoEm)===v){delete x.r.autoFalhou;marcar(r,'automatico')}
+    if(st)st.textContent=naTela?'':'Enviado com sucesso.';
+    if(naTela){$('ok-box').hidden=false;$('manual').hidden=true}
+  }catch(e){
+    if(x){x.r.autoFalhou=true;save()}
+    if(st)st.textContent='Não foi automático: '+(e?.message||e)+'. '+(naTela?'Mande pelo botão abaixo.':'Toque em “Enviar” para mandar pelo seu e-mail.');
+    if(naTela)$('manual').hidden=false;
+  }finally{gravando.delete(r.protocolo);renderConta()}
+  return ok;
 }
 async function sincModelos(){
   if(!Nuvem.sessao)return;
@@ -326,7 +366,6 @@ async function sincModelos(){
     DB.modelos=[...l.map(m=>({...m,nv:true})),...DB.modelos.filter(m=>!m.nv)];save();renderMods();
   }catch{/* sem internet: ficam neste celular e sobem na próxima vez */}
 }
-async function gravarPendentes(){for(const x of [...DB.envios])if(x.r.nuvem?.pend&&meuCrm(x.r))await gravarNuvem(x.r,null)}
 function renderConta(){
   const u=Nuvem.sessao;$('conta-in').hidden=!!u;$('conta-ok').hidden=!u;
   if(u)$('conta-nome').textContent=u.nome+' · CRM '+u.crm;
@@ -337,11 +376,11 @@ function usaLogin(){const u=Nuvem.sessao;if(u){S.med={nome:u.nome,crm:u.crm};fil
 $('conta-abrir').onclick=()=>{$('conta-f').hidden=!$('conta-f').hidden;if(!$('conta-f').hidden)$('conta-email').focus()};
 $('conta-f').addEventListener('submit',async e=>{
   e.preventDefault();const b=$('conta-go'),m=$('conta-msg');b.disabled=true;m.textContent='Entrando…';
-  try{await Nuvem.entrar($('conta-email').value,$('conta-senha').value);$('conta-senha').value='';$('conta-f').hidden=true;m.textContent='';usaLogin();renderMeus();gravarPendentes();sincModelos()}
+  try{await Nuvem.entrar($('conta-email').value,$('conta-senha').value);$('conta-senha').value='';$('conta-f').hidden=true;m.textContent='';usaLogin();renderMeus();sincModelos()}
   catch(err){m.textContent=err?.message||String(err)}finally{b.disabled=false}
 });
 $('conta-sair').onclick=async()=>{await Nuvem.sair();DB.modelos=DB.modelos.filter(m=>!m.nv);save();renderMods();renderConta();crmCheck();renderMeus()};
-addEventListener('online',()=>{gravarPendentes();sincModelos()});
+addEventListener('online',()=>sincModelos());
 
 async function enviar(r,st){
   st.textContent='Gerando os PDFs…';
@@ -371,8 +410,10 @@ function problems(){
   if(!S.cid)p.push('CID principal');
   if(!S.procs.some(x=>x.cod))p.push('Pelo menos um procedimento');
   if(S.procs.some(x=>x.livre&&!x.desc.trim()))p.push('Descrição do procedimento com código digitado');
-  if(!S.tecnica)p.push('Técnica / via de acesso');
-  if(S.procs.filter(x=>x.cod).length>1&&!S.mesmaVia)p.push('Se os procedimentos são pela mesma via');
+  p.push(...faltaProc('procs'));
+  if(ehCassi()&&!S.cassi)p.push('Se é Cassi ou Cassi Vida');
+  if(ehPlan()&&!S.valorPl.trim())p.push('Valor dos honorários (Planserv)');
+  if(ehEndo()&&!S.grauEndo)p.push('Grau da endometriose');
   if(!u&&!S.indic.trim())p.push('Indicação clínica');
   if(u&&!S.urg.data)p.push('Data da cirurgia');
   if(u&&!S.urg.declaro)p.push('Declaração de que a cirurgia foi realizada');
@@ -387,18 +428,17 @@ $('f').addEventListener('submit',async e=>{
   if(p.length){box.hidden=false;box.innerHTML='<strong>Falta preencher:</strong><ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';box.scrollIntoView({behavior:'smooth',block:'start'});return}
   box.hidden=true;const btn=$('enviar');btn.disabled=true;
   try{
-    const now=new Date(),prot=protocolo(now),procs=S.procs.filter(x=>x.cod);
+    const now=new Date(),prot=protocolo(now),sp=saiProcs('procs');
     const doc={protocolo:prot,criadoEm:now.toISOString(),versao:VERSAO,
       medico:{nome:S.med.nome.trim(),crm:S.med.crm.trim()},
       paciente:{nome:S.pac.nome.trim(),cpf:S.pac.cpf,nascimento:S.pac.nasc,telefone:S.pac.tel,carteirinha:S.pac.cart},
-      convenio:S.conv,codPrestador:String(S.prest||'').trim(),hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,cid:S.cid,cid2:S.cid2||null,
-      procedimentos:procs.map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre})),
-      tecnica:S.tecnica,mesmaVia:procs.length>1?S.mesmaVia:'Único procedimento',
+      convenio:ehCassi()?S.cassi:S.conv,codPrestador:String(S.prest||'').trim(),hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,cid:S.cid,cid2:S.cid2||null,
+      ...sp,robotica:!!S.robotica,...(ehEndo()?{grauEndometriose:S.grauEndo}:{}),...(ehPlan()?{valorMedico:S.valorPl.trim()}:{}),
       opme:S.opme==='Sim'?(S.opmeDesc.trim()||'Sim, sem descrição'):'Não',
       indicacao:S.indic.trim(),observacoes:S.obs.trim(),anexosNomes:files.map(x=>x.f.name),status:'Pedido',tipo:S.modo};
     if(S.modo==='urgencia'){const g=S.urg;
       Object.assign(doc,{carater:'Urgência',dataCirurgia:g.data,status:'Cirurgia realizada',
-        realizada:{data:g.data,inicio:g.inicio,fim:g.fim,carater:'Urgência',procedimentos:doc.procedimentos,tecnica:doc.tecnica,mesmaVia:doc.mesmaVia,
+        realizada:{data:g.data,inicio:g.inicio,fim:g.fim,carater:'Urgência',...sp,robotica:doc.robotica,
           ...auxOut(g),rateio:!!g.rateio,opme:doc.opme,destino:g.destino,declaracao:true,obs:'',registradoEm:now.toISOString()}})}
     anexosMem[prot]=await prepArquivos(files,$('prog'));
     DB.perfil={nome:doc.medico.nome,crm:doc.medico.crm};
@@ -412,7 +452,7 @@ $('f').addEventListener('submit',async e=>{
   }catch(err){$('prog').textContent='';box.hidden=false;box.textContent='Não foi possível gerar: '+(err?.message||err)+'. Nada foi perdido; tente de novo.';box.scrollIntoView({behavior:'smooth'})}
   finally{btn.disabled=false}
 });
-function enviarJa(r){const st=$('share-st');$('nuvem-st').textContent='';$('ok-box').hidden=true;$('dm-msg').textContent='';gravarNuvem(r,$('nuvem-st'));enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
+function enviarJa(r){const st=$('share-st');$('nuvem-st').textContent='';$('ok-box').hidden=true;$('dm-msg').textContent='';const auto=!!meuCrm(r);$('manual').hidden=auto;if(auto){st.textContent='';mandarAuto(r,$('nuvem-st'));return}enviar(r,st).catch(e=>{st.textContent=e?.name==='NotAllowedError'?'Toque em “Enviar” para escolher o seu e-mail.':'Não foi possível: '+(e?.message||e)})}
 loadJs().catch(()=>{});loadLogo();
 $('done-share').onclick=async()=>{const b=$('done-share');b.disabled=true;try{await enviar(ultimo,$('share-st'))}catch(e){$('share-st').textContent='Não foi possível: '+(e?.message||e)}finally{b.disabled=false}};
 $('outro').onclick=()=>{$('done').hidden=true;$('f').hidden=false;scrollTo(0,0)};
@@ -432,8 +472,8 @@ function openOp(x){
   const r=x.r,o=r.realizada||{};
   R={prot:r.protocolo,paciente:r.paciente?.nome||'',convenio:r.convenio||'',hospital:r.hospital||'',
     data:o.data||hoje(),inicio:o.inicio||'',fim:o.fim||'',carater:o.carater||r.carater||'Eletiva',
-    procs:(o.procedimentos||r.procedimentos||[]).map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado})),
-    tecnica:o.tecnica||r.tecnica||'',mesmaVia:o.mesmaVia||(r.mesmaVia==='Único procedimento'?'':r.mesmaVia)||'',
+    procs:(o.procedimentos||r.procedimentos||[]).map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado,princ:p.papel==='Principal',via:p.via||''})),
+    princMan:!!(o.procedimentos?o:r).principalEscolhido,robotica:!!(o.procedimentos?o:r).robotica,
     ...auxIn(o),rateio:!!o.rateio,
     opme:o.opme?(o.opme==='Não'?'Não':'Sim'):(r.opme&&r.opme!=='Não'?'Sim':'Não'),
     opmeDesc:o.opme&&o.opme!=='Não'?o.opme:(r.opme&&r.opme!=='Não'&&!/^Sim, sem/.test(r.opme)?r.opme:''),
@@ -447,8 +487,7 @@ function opProblems(){
   if(!R.data)p.push('Data da cirurgia');
   if(!n)p.push('Pelo menos um procedimento realizado');
   if(R.procs.some(x=>x.livre&&!String(x.desc).trim()))p.push('Descrição do procedimento com código digitado');
-  if(!R.tecnica)p.push('Técnica / via de acesso');
-  if(n>1&&!R.mesmaVia)p.push('Se os procedimentos foram pela mesma via');
+  p.push(...faltaProc('op-procs'));
   if(!R.declaro)p.push('Declaração de que a cirurgia foi realizada');
   p.push(...auxFalta(R),...rateioFalta(R));
   return p;
@@ -459,13 +498,13 @@ $('fo').addEventListener('submit',async e=>{
   if(p.length){box.hidden=false;box.innerHTML='<strong>Falta preencher:</strong><ul>'+p.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>';box.scrollIntoView({behavior:'smooth',block:'start'});return}
   box.hidden=true;const btn=$('op-enviar');btn.disabled=true;
   try{
-    const n=R.procs.filter(x=>x.cod).length,em=new Date().toISOString();
+    const em=new Date().toISOString();
     const realizada={data:R.data,inicio:R.inicio,fim:R.fim,carater:R.carater,
-      procedimentos:R.procs.filter(x=>x.cod).map(x=>({codigo:x.cod,descricao:x.desc,quantidade:x.qtd,lado:x.lado,digitado:!!x.livre})),
-      tecnica:R.tecnica,mesmaVia:n>1?R.mesmaVia:'Único procedimento',...auxOut(R),rateio:!!R.rateio,
+      ...saiProcs('op-procs'),
+      robotica:!!R.robotica,...auxOut(R),rateio:!!R.rateio,
       opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',destino:R.destino,declaracao:true,obs:R.obs.trim(),registradoEm:em};
     const x=DB.envios.find(y=>y.r.protocolo===R.prot);if(!x)throw new Error('relatório não encontrado neste celular');
-    x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;save();
+    x.r.realizada=realizada;x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;delete x.r.autoFalhou;save();
     anexosMem[R.prot]=await prepArquivos(opFiles,$('op-prog'));
     opFiles.forEach(f=>f.u&&URL.revokeObjectURL(f.u));opFiles=[];renderFiles('op-files');$('op-prog').textContent='';
     ultimo=x.r;$('done-t').textContent='Cirurgia realizada pronta';$('prot').textContent=x.r.protocolo;
@@ -481,12 +520,11 @@ function cardHTML(r){
   const pr=(r.realizada?.procedimentos||r.procedimentos||[]).map(x=>`<li><strong>${esc(x.codigo)}</strong> ${esc(x.descricao)}${x.quantidade>1?' ('+esc(x.quantidade)+'x)':''}</li>`).join('');
   const dt=new Date(r.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'});
   const env=r.enviadoEm?`<span class="tag okk">Enviado ${esc(new Date(r.enviadoEm).toLocaleDateString('pt-BR'))}</span>`:'<span class="tag pend">Falta enviar</span>';
-  const nv=meuCrm(r)?(r.nuvem?.em?'<span class="tag okk">No sistema</span>':'<span class="tag pend">Fora do sistema</span>'):'';
   return `<article class="card" data-key="${esc(r.protocolo)}">
-<div class="top2"><h3>${esc(r.paciente?.nome)}</h3><span>${env} ${nv}</span></div>
+<div class="top2"><h3>${esc(r.paciente?.nome)}</h3>${env}</div>
 <div class="meta">${r.realizada?'<strong>Cirurgia realizada</strong> · ':'Pedido · '}${esc(r.convenio)} · ${esc(r.hospital)} · ${esc(dt)} · protocolo ${esc(r.protocolo)}</div>
 <ul>${pr}</ul>
-<div class="toolbar">${r.tipo!=='urgencia'?`<button type="button" class="btn" data-op>${r.realizada?'Editar cirurgia realizada':'Informar cirurgia realizada'}</button>`:''}<button type="button" class="btn ghost" style="width:auto" data-send>${r.enviadoEm?'Enviar de novo':'Enviar'}</button>${meuCrm(r)&&!r.nuvem?.em?'<button type="button" class="btn ghost" style="width:auto" data-nuvem>Gravar no sistema</button>':''}<button type="button" class="lnk" data-del>Apagar</button></div>
+<div class="toolbar">${r.tipo!=='urgencia'?`<button type="button" class="btn" data-op>${r.realizada?'Editar cirurgia realizada':'Informar cirurgia realizada'}</button>`:''}<button type="button" class="btn ghost" style="width:auto" data-send>${r.enviadoEm?'Enviar de novo':'Enviar'}</button><button type="button" class="lnk" data-del>Apagar</button></div>
 <p class="small" data-msg aria-live="polite">${anexosMem[r.protocolo]?.length?'':(r.anexosNomes?.length?'As fotos de exames não ficam guardadas: num novo envio, vão só os PDFs.':'')}</p>
 </article>`;
 }
@@ -498,17 +536,16 @@ $('q-meus').addEventListener('input',renderMeus);
 $('meus-list').addEventListener('click',async e=>{
   const c=e.target.closest('.card');if(!c)return;const x=DB.envios.find(y=>y.r.protocolo===c.dataset.key);if(!x)return;const m=c.querySelector('[data-msg]');
   if(e.target.closest('[data-op]')){openOp(x);return}
-  const nb=e.target.closest('[data-nuvem]');if(nb){nb.disabled=true;await gravarNuvem(x.r,m);const m2=[...document.querySelectorAll('#meus-list .card')].find(k=>k.dataset.key===x.r.protocolo)?.querySelector('[data-msg]');if(m2&&!x.r.nuvem?.em)m2.textContent=m.textContent;return}
-  if(e.target.closest('[data-send]')){const b=e.target.closest('[data-send]');b.disabled=true;try{await enviar(x.r,m)}catch(err){m.textContent='Não foi possível: '+(err?.message||err)}finally{b.disabled=false}return}
+  if(e.target.closest('[data-send]')){const b=e.target.closest('[data-send]');b.disabled=true;try{if(meuCrm(x.r)&&!x.r.autoFalhou){const k=x.r.protocolo;await mandarAuto(x.r,m);const c2=[...document.querySelectorAll('#meus-list .card')].find(c=>c.dataset.key===k)?.querySelector('[data-msg]');if(c2)c2.textContent=m.textContent}else await enviar(x.r,m)}catch(err){m.textContent='Não foi possível: '+(err?.message||err)}finally{b.disabled=false}return}
   const d=e.target.closest('[data-del]');if(d){if(!d.dataset.ok){d.dataset.ok='1';d.textContent='Confirmar: apagar deste celular';return}
     DB.envios=DB.envios.filter(y=>y!==x);delete anexosMem[x.r.protocolo];save();renderMeus()}
 });
-$('wipe').onclick=()=>{const b=$('wipe');if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmar: apagar tudo';$('wipe-msg').textContent='Apaga relatórios, modelos e seus dados deste celular. O que já foi enviado por e-mail ou gravado no sistema continua com a Coopercolo.';return}
+$('wipe').onclick=()=>{const b=$('wipe');if(!b.dataset.ok){b.dataset.ok='1';b.textContent='Confirmar: apagar tudo';$('wipe-msg').textContent='Apaga relatórios, modelos e seus dados deste celular. O que já foi enviado por e-mail continua com a Coopercolo.';return}
   try{localStorage.removeItem(KEY)}catch{}Nuvem.sair();DB={perfil:{},envios:[],modelos:[]};S=blank();fill();renderMeus();renderMods();b.dataset.ok='';b.textContent='Apagar todos os dados deste celular';renderConta();crmCheck();$('wipe-msg').textContent='Dados apagados.'};
 
 /* ---------- modelos ---------- */
 let modDel=false;
-const MODKEYS=['regime','carater','cid','cid2','procs','tecnica','mesmaVia','opme','opmeDesc','indic','obs'];
+const MODKEYS=['regime','carater','cid','cid2','procs','princMan','robotica','opme','opmeDesc','indic','obs'];
 function renderMods(){
   const M=DB.modelos;
   $('mod-list').innerHTML=M.map(m=>`<button type="button" data-mod="${esc(m.id)}"${modDel?' style="border-color:var(--bad);color:var(--bad)"':''}>${modDel?'× ':''}${esc(m.nome)}</button>`).join('');
@@ -520,7 +557,7 @@ $('mod-list').addEventListener('click',async e=>{
   if(modDel){if(m.nv&&Nuvem.sessao)try{await Nuvem.apagarModelo(m.id)}catch(er){$('mod-applied').hidden=false;$('mod-applied').textContent='Não foi possível excluir: '+(er?.message||er)+'.';return}
     DB.modelos=DB.modelos.filter(x=>x!==m);save();renderMods();return}
   const d=JSON.parse(JSON.stringify(m.dados||{}));for(const k of MODKEYS)if(k in d)S[k]=d[k];
-  if(!Array.isArray(S.procs)||!S.procs.length)S.procs=[newProc()];
+  if(!Array.isArray(S.procs)||!S.procs.length)S.procs=[newProc()];S.princMan=!!d.princMan;S.robotica='robotica' in d?!!d.robotica:/rob/i.test(d.tecnica||'');
   fill();$('mod-msg').textContent='';$('mod-applied').hidden=false;$('mod-applied').textContent=`Modelo “${m.nome}” aplicado. Confira e preencha os dados do paciente e o convênio.`;
 });
 $('mod-save').onclick=()=>{$('mod-box').hidden=false;$('mod-msg').textContent='';$('mod-nome').focus()};
@@ -535,8 +572,8 @@ function guardaModelo(nome,dados){
 $('dm-ok').onclick=()=>{
   const nome=$('dm-nome').value.trim(),r=ultimo;if(!nome||!r){$('dm-msg').textContent='Dê um nome ao modelo.';return}
   const ex=guardaModelo(nome,JSON.parse(JSON.stringify({regime:r.regime,carater:r.carater,cid:r.cid,cid2:r.cid2||null,
-    procs:r.procedimentos.map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade,lado:p.lado,livre:!!p.digitado})),
-    tecnica:r.tecnica,mesmaVia:r.mesmaVia==='Único procedimento'?'':r.mesmaVia,opme:r.opme==='Não'?'Não':'Sim',opmeDesc:r.opme==='Não'||/^Sim, sem/.test(r.opme)?'':r.opme,indic:r.indicacao,obs:r.observacoes})));
+    procs:r.procedimentos.map(p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade,lado:p.lado,livre:!!p.digitado,princ:p.papel==='Principal',via:p.via||''})),
+    princMan:!!r.principalEscolhido,robotica:!!r.robotica,opme:r.opme==='Não'?'Não':'Sim',opmeDesc:r.opme==='Não'||/^Sim, sem/.test(r.opme)?'':r.opme,indic:r.indicacao,obs:r.observacoes})));
   $('dm-nome').value='';$('dm-msg').textContent=(ex?'Modelo atualizado: ':'Modelo salvo: ')+nome+'.';
 };
 $('mod-ok').onclick=()=>{
@@ -559,5 +596,5 @@ function showView(t){
 }
 document.querySelector('nav.tabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;if(b.dataset.tab==='novo'){$('done').hidden=true;$('f').hidden=false}showView(b.dataset.tab)});
 
-fill();renderMods();usaLogin();renderMeus();gravarPendentes();sincModelos();
+fill();renderMods();usaLogin();renderMeus();sincModelos();
 }
