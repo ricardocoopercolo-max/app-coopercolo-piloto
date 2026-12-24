@@ -207,7 +207,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 
 <section class="blk" id="s-cir"><h2><span></span>Cirurgia</h2>
 <label>Hospital <b>*</b></label>
-<button type="button" class="pick" id="p-hosp" data-pick="hosp"><em>Toque para escolher o hospital</em></button>
+<button type="button" class="pick" id="p-hosp" data-pick="hosp"><em>Toque para escolher o hospital</em></button><div id="hosp-av-n" aria-live="polite"></div>
 <div class="row">
 <div id="cir-data-wrap"><label for="cir-data">Data prevista</label><input id="cir-data" data-k="data" type="date"></div>
 <div><label for="cir-regime">Regime</label><select id="cir-regime" data-k="regime"><option>Internação</option><option>Ambulatorial</option><option>Day clinic</option></select></div>
@@ -353,7 +353,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 </section>
 
 <section class="blk"><h2><span></span>Onde e quando foi</h2>
-<label>Hospital onde operou <b>*</b></label><button type="button" class="pick" id="p-ophosp"></button>
+<label>Hospital onde operou <b>*</b></label><button type="button" class="pick" id="p-ophosp"></button><div id="hosp-av-op" aria-live="polite"></div>
 <p class="hint">Vem do pedido. Se operou em outro, toque para trocar.</p>
 <div class="row">
 <div><label for="op-data">Dia em que operou <b>*</b></label><input id="op-data" data-r="data" type="date"></div>
@@ -456,6 +456,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 </div>
 
 <script src="nuvem.js?v=9"></script>
-<script src="app.js?v=11"></script>
+<script src="leitor.js?v=1"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

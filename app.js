@@ -1,5 +1,5 @@
 {
-const VERSAO='piloto 1.1 (24/12/2026)';
+const VERSAO='piloto 1.3 (24/12/2026)';
 const CAD='cadastro@coopercolo.com.br';
 const $=i=>document.getElementById(i);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -20,7 +20,7 @@ const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(DB));return true}cat
 const anexosMem={}; // arquivos ficam só na memória até fechar a página
 
 const novoHon=()=>({valor:'',base:'',instr:true,ok:'',menos:''});
-const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],robotica:false,princMan:false,cassi:'',grauEndo:'',plano:'',eq:{},hon:novoHon(),opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',eletiva:false,rec:null,recPerg:null,urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',instr:'',instrNome:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
+const blank=()=>({med:{nome:'',crm:''},pac:{nome:'',cpf:'',nasc:'',tel:'',cart:''},conv:'',prest:'',hosp:'',data:'',regime:'Internação',carater:'Eletiva',cid:null,cid2:null,procs:[{cod:'',desc:'',qtd:1,lado:'Não se aplica',livre:false}],robotica:false,princMan:false,cassi:'',grauEndo:'',plano:'',eq:{},hon:novoHon(),opme:'Não',opmeDesc:'',indic:'',obs:'',modo:'pedido',eletiva:false,hospOk:'',rec:null,recPerg:null,urg:{data:'',inicio:'',fim:'',aux1:'',aux1crm:'',aux1coop:'',aux2:'',aux2crm:'',aux2coop:'',aux3:'',aux3crm:'',aux3coop:'',instr:'',instrNome:'',rateio:false,destino:'Enfermaria / apartamento',declaro:false}});
 let S=blank(),R={procs:[]},files=[],opFiles=[],L={cbhpm:[],hospitais:[],convenios:[]},CID=null,COOP=[],MED={},cur='novo';
 S.med={nome:DB.perfil.nome||'',crm:DB.perfil.crm||''};
 
@@ -49,7 +49,7 @@ function fill(){
   $('ind-lbl').innerHTML=u?(el?'Resumo do quadro (opcional)':'Justificativa da urgência (opcional)'):'Resumo do quadro e justificativa <b>*</b>';
   $('modo-hint').textContent=el?'O pedido deste paciente não está neste celular: preencha os dados e a realização de uma vez.':u?'Para quando você operou sem pedido prévio. Preencha tudo de uma vez: os dados do pedido e a realização.':'Para pedir a autorização antes da cirurgia. Depois de operar, toque em “Cirurgia realizada” e procure o paciente.';
   if(cur==='novo')$('ttl').textContent=el?'Cirurgia realizada':u?'Cirurgia de urgência':'Novo relatório cirúrgico';
-  renderProcs();renderAux('urg');renderAux('ped');recTela('n');if(u){eqTela('urg');ratTela('urg')}docTela('n');naoTela();honTela('n',true);
+  renderProcs();renderAux('urg');renderAux('ped');recTela('n');hospTela('n');if(u){eqTela('urg');ratTela('urg')}docTela('n');naoTela();honTela('n',true);
 }
 function showPick(k,v){
   const b=$('p-'+k);
@@ -126,6 +126,9 @@ function avisos(r){const o=r.realizada||r,l=[];
   if(r.grauEndometriose)l.push('Endometriose (Promédica): '+r.grauEndometriose+'.');
   if(r.valorMedico)l.push('Valor informado pelo médico (Planserv): '+r.valorMedico+'.');
   const z=r.realizada;
+  if(foraContrato(r.convenio,z?.hospital||r.hospital))l.push(`HOSPITAL FORA DO CONTRATO: SulAmérica em ${z?.hospital||r.hospital}. O contrato só vale no São Rafael; fora dele é reembolso.`);
+  {const c=r.paciente?.cartao;if(c){if(c.nome&&!Leitor.igual(c.nome,r.paciente.nome))l.push(`CARTEIRINHA: o nome no cartão é ${c.nome}, diferente do paciente. Conferir se é o cartão certo.`);
+    if(c.validade&&Leitor.vencida(c.validade,z?.data||r.dataCirurgia))l.push(`CARTEIRINHA VENCIDA: validade ${c.validade}. Pedir a atual.`)}}
   if(z?.faltam?.length)l.push('FALTA RECEBER: '+z.faltam.join('; ')+'.');
   const rc=z||r.medico;if(rc?.recebePadrao)l.push(`FOLHA: neste caso o médico quer receber por ${rc.recebePor.nome}. O padrão dele é ${rc.recebePadrao.nome}.`);
   if(r.semPedido)l.push('O médico não achou o pedido no aplicativo e preencheu tudo agora. Conferir se já existe pedido ou orçamento deste paciente.');
@@ -134,6 +137,7 @@ function avisos(r){const o=r.realizada||r,l=[];
     if(z.cidMudou)l.push(`CID MUDOU: pedido com ${[r.cid?.c,r.cid2?.c].filter(Boolean).join(' e ')}, realizado com ${[z.cid?.c,z.cid2?.c].filter(Boolean).join(' e ')}.`);
     if(z.codigosNovos?.length||z.codigosRetirados?.length)l.push('CÓDIGOS MUDARAM em relação ao pedido.'+(z.codigosNovos?.length?' Acrescentados: '+z.codigosNovos.join(', ')+'.':'')+(z.codigosRetirados?.length?' Não realizados: '+z.codigosRetirados.join(', ')+'.':''))}
   const ax=r.realizada?.auxiliares;
+  if(ax?.previstos!=null&&ax.informados>ax.previstos)l.push(`AUXILIAR A MAIS: a cirurgia ${ax.previstos?'prevê '+ax.previstos:'não prevê auxiliar'} e o médico informou ${ax.informados}. O convênio pode não pagar o excedente.`);
   if(ax?.deixouDeCobrar)l.push(`Auxiliares: ${ax.previstos==null?'o app não tem o número previsto para esta cirurgia':'a cirurgia prevê '+ax.previstos+' e o médico informou '+ax.informados}. O médico confirmou deixar de cobrar ${ax.emBranco.length?ax.emBranco.join(' e '):'auxiliar'}.`);
   const h=o.honorarios||r.honorarios;
   if(h){l.push(`Valor definido pelo médico: ${brl(h.valor)} ${h.base==='equipe'?'para a equipe toda':'só do cirurgião, com a equipe somada'}. Total: ${brl(h.total)}.`);
@@ -276,21 +280,58 @@ const DOC={cart:{t:'Foto da carteirinha',f:'carteirinha',a:'Carteirinha'},
 const D={n:{},op:{}},NAO={n:{},op:{}};
 const pedeGuia=c=>!!c&&!livre(c);
 const docAtivo=(w,k)=>w==='n'?(k==='cart'?pedeCart(S.conv):k!=='just'&&S.modo==='urgencia'&&pedeGuia(S.conv)):
-  k==='cart'?pedeCart(R.convenio)&&R.semCart:k==='just'?!R.direto&&novosCods().length>0:pedeGuia(R.convenio);
+  k==='cart'?pedeCart(R.convenio)&&R.semCart:k==='just'?!R.direto&&!ehPartic(R.convenio)&&novosCods().length>0:pedeGuia(R.convenio);
 const docTem=(w,k)=>(D[w][k]||[]).length>0||(w==='op'&&!!R.jaDocs?.[k])||(k==='cart'&&!!String(w==='n'?S.pac.cart:R.cart||'').trim());
 const docFaltaErro=w=>Object.keys(DOC).filter(k=>docAtivo(w,k)&&!docTem(w,k)&&!(NAO[w][k]&&(w==='op'||S.modo==='urgencia'))).map(k=>k==='cart'?(w==='n'&&S.modo!=='urgencia'?'Carteirinha: o número ou a foto':'Carteirinha: o número, a foto ou “Não tenho agora”'):`${DOC[k].t}: a foto, o arquivo ou “Não tenho agora”`);
 const docFaltam=w=>Object.keys(DOC).filter(k=>docAtivo(w,k)&&!docTem(w,k)).map(k=>DOC[k].f);
 const docSit=w=>Object.fromEntries(Object.keys(DOC).filter(k=>docAtivo(w,k)||(w==='op'&&R.jaDocs?.[k])).map(k=>[k,docTem(w,k)?'enviado':'falta']));
-const docLimpa=w=>{Object.values(D[w]).flat().forEach(x=>x.u&&URL.revokeObjectURL(x.u));D[w]={};NAO[w]={}};
+const docLimpa=w=>{Object.values(D[w]).flat().forEach(x=>x.u&&URL.revokeObjectURL(x.u));D[w]={};NAO[w]={};LE[w]=null;leTela(w)};
+/* leitura da carteirinha: nada entra no relatório sem o médico confirmar */
+const LE={n:null,op:null};let leVez=0;
+const leAlvo=w=>w==='n'?{num:()=>S.pac.cart,nome:()=>S.pac.nome,data:()=>S.modo==='urgencia'?S.urg.data:S.data,por:(v,c)=>{S.pac.cart=v;$('pac-cart').value=v;S.pac.cartao=c;if(!S.pac.nome.trim()&&c.nome){S.pac.nome=c.nome;$('pac-nome').value=c.nome}}}
+  :{num:()=>R.cart,nome:()=>R.paciente,data:()=>R.data,por:(v,c)=>{R.cart=v;$('op-cart').value=v;R.cartao=c}};
+const soDig=v=>String(v||'').replace(/[^0-9a-z]/gi,'').toUpperCase();
+async function leFoto(w,f){const v=++leVez,a=leAlvo(w),ant=LE[w];LE[w]={st:'lendo',v,ant:ant?.d};leTela(w);
+  try{const x=await Leitor.ler(f,a.nome());if(LE[w]?.v!==v)return;const o=ant?.d||{},d={num:x.num||o.num||'',nome:x.nome||o.nome||'',plano:x.plano||o.plano||'',validade:x.validade||o.validade||''};
+    LE[w]={st:d.num?'conferir':'ruim',v,d,certo:x.num?x.certo:!!ant?.certo,cands:x.cands,avisos:x.avisos,dig:a.num()}}
+  catch{if(LE[w]?.v===v)LE[w]={st:'ruim',v,erro:true,avisos:[]}}
+  leTela(w);docTela(w)}
+function leTela(w){const el=document.querySelector(`[data-doc="${w}:cart"] [data-le]`);if(!el)return;const L=LE[w];el.hidden=!L;if(!L){el.innerHTML='';return}
+  if(L.st==='lendo'){el.innerHTML='<div class="box"><strong>Lendo a carteirinha…</strong><p class="small" style="margin:6px 0 0">Leva alguns segundos. Na primeira vez demora mais. A foto é lida aqui no seu celular.</p></div>';return}
+  if(L.st==='pula'){el.innerHTML='<p class="hint">Vai só a foto. A equipe da cooperativa lê o número.</p>';return}
+  if(L.st==='ok'){el.innerHTML=`<div class="box ok"><strong>Carteirinha conferida: ${esc(leAlvo(w).num())}</strong></div><button type="button" class="lnk" data-lcor>Corrigir</button>`;return}
+  const fo=L.avisos?.length&&!L.certo?`<p><strong>${esc(L.avisos.join(' '))}</strong> Se puder, remova e tire outra, com o cartão reto, perto e sem reflexo.</p>`:'';
+  if(L.st==='ruim'){el.innerHTML=`<div class="box warn"><strong>Não consegui ler o número.</strong>${fo}<p>${L.erro?'O leitor não abriu. Pode ser a internet. ':''}Digite o número da carteirinha acima, ou siga só com a foto.</p></div>`;return}
+  const d=L.d,cp=(k,t,x='')=>`<label for="le-${w}-${k}">${t}</label><input id="le-${w}-${k}" data-lk="${k}" autocomplete="off" value="${esc(d[k])}" ${x}>`,out=L.cands.filter(c=>c.num!==d.num);
+  el.innerHTML=`<div class="box warn"><strong>Confere com a carteirinha?</strong><p>Olhe o cartão e confira número por número. Se algo estiver errado, corrija aqui.</p>${fo}${!L.certo?'<p><strong>Fiquei em dúvida em algum número. Confira com atenção.</strong></p>':''}
+${cp('num','Número da carteirinha <b>*</b>','inputmode="numeric" style="font-size:20px;letter-spacing:.06em"')}<p class="small" data-lg aria-live="polite"></p>${out.length?`<p>Também achei: ${out.map(c=>`<button type="button" class="lnk" data-lc="${esc(c.num)}">${esc(c.num)}</button>`).join(' ')}</p>`:''}
+${cp('nome','Nome no cartão')}${cp('plano','Plano')}${cp('validade','Validade','placeholder="mês/ano"')}<div data-la aria-live="polite"></div>
+<div class="toolbar" style="margin-top:14px"><button type="button" class="btn" data-lok>Confere</button><button type="button" class="btn sair" data-lfoto>Mandar só a foto</button></div></div>`;leAviso(w)}
+function leAviso(w){const el=document.querySelector(`[data-doc="${w}:cart"] [data-le]`),L=LE[w],la=el?.querySelector('[data-la]');if(!la||!L?.d)return;const a=leAlvo(w),m=[];
+  if(L.d.nome&&a.nome()&&!Leitor.igual(L.d.nome,a.nome()))m.push(`O nome no cartão é diferente do paciente (${a.nome()}). É a carteirinha certa?`);
+  if(L.d.validade&&Leitor.vencida(L.d.validade,a.data()))m.push('Pela validade, a carteirinha está vencida.');
+  const nd=soDig(L.d.num).length;if(/unimed|cnu/.test(norm(w==='n'?S.conv:R.convenio))&&nd!==17)m.push(`A carteirinha da Unimed costuma ter 17 números, e aqui há ${nd}. Falta ou sobra algum?`);
+  if(L.dig&&soDig(L.dig)!==soDig(L.d.num))m.push(`Você tinha digitado ${L.dig}. Se confirmar, fica o número deste quadro.`);
+  la.innerHTML=m.map(t=>`<p><strong>${esc(t)}</strong></p>`).join('');el.querySelector('[data-lg]').textContent=soDig(L.d.num).length+' dígitos: '+(soDig(L.d.num).match(/.{1,4}/g)||[]).join(' ')}
+const leFalta=w=>!docAtivo(w,'cart')||!LE[w]?[]:LE[w].st==='lendo'?['Carteirinha: espere terminar a leitura da foto']:LE[w].st==='conferir'?['Carteirinha: confira o que o aplicativo leu e toque em “Confere”, ou em “Mandar só a foto”']:[];
 document.querySelectorAll('[data-doc]').forEach(el=>{const [w,k]=el.dataset.doc.split(':'),i=`d-${w}-${k}`;
-  el.innerHTML=`${k==='cart'?'':`<label>${DOC[k].t}</label>`}<p class="small" data-dh style="margin:0 0 8px"></p><label class="upl" for="${i}"><input id="${i}" type="file" accept="image/*,application/pdf" multiple>${k==='cart'?'Tirar foto da carteirinha':'Tirar foto ou escolher arquivo'}</label><div class="files" data-df></div><p class="hint" data-dj hidden>Já anexado antes. Só anexe de novo se quiser trocar.</p><label class="chk" data-dn><input type="checkbox"><span>Não tenho agora</span></label>`;
-  $(i).addEventListener('change',e=>{for(const f of e.target.files)(D[w][k]??=[]).push({f,u:f.type.startsWith('image/')?URL.createObjectURL(f):''});e.target.value='';NAO[w][k]=false;docTela(w)});
-  el.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const x=D[w][k].splice(+b.dataset.rm,1)[0];x.u&&URL.revokeObjectURL(x.u);docTela(w)});
+  el.innerHTML=`${k==='cart'?'':`<label>${DOC[k].t}</label>`}<p class="small" data-dh style="margin:0 0 8px"></p><label class="upl" for="${i}"><input id="${i}" type="file" accept="image/*,application/pdf" multiple>${k==='cart'?'Tirar foto da carteirinha':'Tirar foto ou escolher arquivo'}</label><div class="files" data-df></div><p class="hint" data-dj hidden>Já anexado antes. Só anexe de novo se quiser trocar.</p>${k==='cart'?'<div data-le hidden></div>':''}<label class="chk" data-dn><input type="checkbox"><span>Não tenho agora</span></label>`;
+  if(k==='cart'){const le=el.querySelector('[data-le]');
+    le.addEventListener('input',e=>{const q=e.target.dataset.lk;if(q){LE[w].d[q]=e.target.value;leAviso(w)}});
+    le.addEventListener('click',e=>{const L=LE[w],c=e.target.closest('[data-lc]');if(!L)return;
+      if(c){L.d.num=c.dataset.lc;leTela(w)}
+      else if(e.target.closest('[data-lfoto]')){L.st='pula';leTela(w)}
+      else if(e.target.closest('[data-lcor]')){L.st='conferir';L.d.num=leAlvo(w).num();L.dig='';leTela(w)}
+      else if(e.target.closest('[data-lok]')){const v=soDig(L.d.num);if(v.length<5){$(`le-${w}-num`).focus();return}
+        leAlvo(w).por(v,{nome:L.d.nome.trim(),plano:L.d.plano.trim(),validade:L.d.validade.trim(),num:v,lida:true});L.st='ok';leTela(w);docTela(w)}})}
+  $(i).addEventListener('change',e=>{const fs=[...e.target.files];for(const f of fs)(D[w][k]??=[]).push({f,u:f.type.startsWith('image/')?URL.createObjectURL(f):''});e.target.value='';NAO[w][k]=false;docTela(w);
+    if(k==='cart')(async()=>{for(const f of fs)if(f.type.startsWith('image/')&&LE[w]?.st!=='ok')await leFoto(w,f)})()});
+  el.addEventListener('click',e=>{const b=e.target.closest('[data-rm]');if(!b)return;const x=D[w][k].splice(+b.dataset.rm,1)[0];x.u&&URL.revokeObjectURL(x.u);if(k==='cart'&&!D[w][k].length&&LE[w]){LE[w]=null;leTela(w)}docTela(w)});
   el.querySelector('[data-dn] input').addEventListener('change',e=>{NAO[w][k]=e.target.checked;docTela(w)})});
 function naoTela(){const u=S.modo==='urgencia';for(const k of ['cpf','tel']){const l=$('n-nao-'+k).closest('label');l.hidden=!u||!!S.pac[k];$('n-nao-'+k).checked=!!NAO.n[k]}
   if(cur==='op')for(const k of ['cpf','tel'])$('op-nao-'+k).closest('label').hidden=!!R[k]}
 function docTela(w){document.querySelectorAll(`[data-doc^="${w}:"]`).forEach(el=>{const k=el.dataset.doc.split(':')[1],at=docAtivo(w,k),l=D[w][k]||[],cv=w==='n'?S.conv:R.convenio;el.hidden=!at;if(!at)return;
-  const urg=w==='op'||S.modo==='urgencia',hh=k==='cart'?(urg?'Digite o número ou mande a foto. Sem a carteirinha, vale a foto da ficha ou da etiqueta de internação.':'Digite o número ou mande a foto.'):DOC[k].h(cv);
+  const urg=w==='op'||S.modo==='urgencia',hh=k==='cart'?(urg?'Tire a foto e o aplicativo lê o número para você conferir, ou digite. Sem a carteirinha, vale a foto da ficha ou da etiqueta de internação.':'Tire a foto e o aplicativo lê o número para você conferir. Se preferir, digite o número.'):DOC[k].h(cv);
   const dh=el.querySelector('[data-dh]');if(dh.textContent!==hh)dh.textContent=hh;
   const df=el.querySelector('[data-df]'),fx=l.map((x,i)=>`<figure>${x.u?`<img src="${x.u}" alt="">`:`<span>${esc(x.f.name)}</span>`}<button type="button" data-rm="${i}" aria-label="Remover">×</button></figure>`).join('');if(df.dataset.h!==fx){df.dataset.h=fx;df.innerHTML=fx}
   el.querySelector('[data-dj]').hidden=!(w==='op'&&R.jaDocs?.[k]&&!l.length);
@@ -334,7 +375,7 @@ ${has||nc?`<button type="button" class="lnk" data-auxclr="${n}">Tirar o ${n}º a
 for(const w of ['urg','op','ped']){const el=$(AUXE[w]);
   el.addEventListener('click',e=>{const p=e.target.closest('[data-auxpick]'),c=e.target.closest('[data-auxclr]'),us=e.target.closest('[data-auxusa]');
     if(us){const o=AUXO[w](),n=us.dataset.auxusa,k=crmKey(o['aux'+n+'crm']);o['aux'+n]=MED[k];o['aux'+n+'crm']=k;o['aux'+n+'cpf']='';o['aux'+n+'coop']=true;renderAux(w);return}
-    if(p){const n=p.dataset.auxpick;openSheet('coop',v=>{const o=AUXO[w]();o['aux'+n]=v.nome;o['aux'+n+'crm']=v.crm;o['aux'+n+'cpf']='';o['aux'+n+'coop']=v.coop;renderAux(w);if(!v.coop)setTimeout(()=>$(w+'-a'+n+(v.nome?'c':'n'))?.focus(),60)})}
+    if(p){const n=p.dataset.auxpick;openSheet('coop',v=>{const o=AUXO[w]();o['aux'+n]=v.nome;o['aux'+n+'crm']=v.crm;o['aux'+n+'cpf']='';o['aux'+n+'coop']=v.coop;renderAux(w);if(!v.coop)setTimeout(()=>{const f=document.activeElement;if(!f||f.id==='sh-q'||!f.matches('input,textarea,select'))$(w+'-a'+n+(v.nome?'c':'n'))?.focus()},60)})}
     if(c){const o=AUXO[w](),n=c.dataset.auxclr;o['aux'+n]='';o['aux'+n+'crm']='';o['aux'+n+'cpf']='';o['aux'+n+'coop']='';renderAux(w)}});
   el.addEventListener('input',e=>{const t=e.target,n=t.dataset.auxn||t.dataset.auxc||t.dataset.auxcpf;if(!n)return;const o=AUXO[w]();
     if(t.dataset.auxcpf){t.value=o['aux'+n+'cpf']=cpfFmt(t.value);return}
@@ -342,6 +383,18 @@ for(const w of ['urg','op','ped']){const el=$(AUXE[w]);
     const b=el.querySelector(`[data-auxpick="${n}"]`);if(b)b.innerHTML=auxLbl(o,n);
     const dc=el.querySelector(`[data-auxdica="${n}"]`);if(dc)dc.innerHTML=auxDica(o,n)});
 }
+
+/* ---------- hospital fora do contrato: a SulAmérica só cobre no São Rafael; fora dele é reembolso ---------- */
+const foraContrato=(c,hp)=>/^sul ?america/.test(norm(c))&&!!hp&&!/sao rafael/.test(norm(hp));
+const HOSPF='O hospital: a SulAmérica só cobre no São Rafael (troque, mude para Reembolso ou confirme)';
+const hospPend=w=>w==='n'?foraContrato(S.conv,S.hosp)&&S.hospOk!==S.hosp:foraContrato(R.convenio,R.hospital)&&R.hospOk!==R.hospital&&(R.direto||R.hospital!==R.pedHosp);
+function hospTela(w){const hp=w==='n'?S.hosp:R.hospital,cv=w==='n'?S.conv:R.convenio;
+  htm($('hosp-av-'+w),!foraContrato(cv,hp)?'':!hospPend(w)?'<p class="hint">Fora do São Rafael a SulAmérica é por reembolso. A cooperativa será avisada.</p>':
+    `<div class="box warn" role="alert"><strong>A SulAmérica só cobre no São Rafael</strong><p>Em outro hospital, o contrato da cooperativa não vale e a cobrança é por reembolso.</p><div class="toolbar" style="margin:8px 0 0"><button type="button" class="btn" data-hosp>Trocar o hospital</button>${w==='n'?'<button type="button" class="btn sair" data-reemb>Mudar para Reembolso</button>':''}<button type="button" class="btn sair" data-assim>Continuar assim</button></div></div>`)}
+for(const w of ['n','op'])$('hosp-av-'+w).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+  if('hosp' in b.dataset)$(w==='n'?'p-hosp':'p-ophosp').click();
+  else if('assim' in b.dataset){if(w==='n')S.hospOk=S.hosp;else R.hospOk=R.hospital}
+  else{S.conv='Reembolso';S.plano='SulAmérica';S.prest='';fill()}hospTela(w)});
 
 /* ---------- por quem o cirurgião recebe (pessoa física ou empresa) ----------
    Fica fixo por CRM neste aparelho. Mudar vale só para a cirurgia, a não ser que ele diga "sempre". */
@@ -365,9 +418,13 @@ for(const w of ['n','op']){
    A folha aplica o percentual sobre o valor recebido do convênio. Quem não é cooperado não recebe pela cooperativa: a parte fica com o cirurgião. */
 const MODR={1:[1100/14,300/14],2:[68.75,18.75,12.5],3:[52,16,11,11,10]};
 const pct=v=>v.toLocaleString('pt-BR',{maximumFractionDigits:2})+'%';
-function rateioLinhas(o,cir){
-  const eq=auxList(o),c={f:'Cirurgião',nome:cir.nome,crm:cir.crm,coop:true,rec:cir.rec?(cir.rec.tipo==='PF'?'Pessoa física':cir.rec.nome):'Conforme cadastro'};
-  if(o.rateio!==true||!eq.length)return [{...c,p:100,obs:o.rateio===true?'':'Recebe tudo (não pediu rateio)'}];
+function rateioLinhas(o,cir,hon=o.honorarios){
+  const eq=auxList(o),hv=hon?.itens?.length&&hon.total?hon:null,c={f:'Cirurgião',nome:cir.nome,crm:cir.crm,coop:true,rec:cir.rec?(cir.rec.tipo==='PF'?'Pessoa física':cir.rec.nome):'Conforme cadastro'};
+  if(o.rateio!==true||!eq.length)return [{...c,p:100,...(hv?{v:hv.total}:{}),obs:o.rateio===true?'':'Recebe tudo (não pediu rateio)'}];
+  /* valor definido pelo médico: vale a divisão que ele aprovou, e a parte do instrumentador vai para o cirurgião */
+  if(hv){const vx=eq.map((a,i)=>hv.itens.find(t=>t.funcao===(i+1)+'º auxiliar')?.valor||0),cent=x=>Math.round(x*100),l=[{...c,obs:hv.itens.some(t=>t.funcao==='Instrumentador')?'Inclui a parte do instrumentador.':''}];
+    eq.forEach((a,i)=>{if(a.sit==='Cooperado')l.push({f:a.f,nome:a.nome,crm:a.crm,coop:true,rec:'Conforme cadastro',v:vx[i],obs:''});else l[0].obs+=(l[0].obs?' ':'')+`Inclui ${brl(vx[i])} do ${a.f}, ${a.nome}, não cooperado: o cirurgião repassa.`});
+    l[0].v=(cent(hv.total)-l.slice(1).reduce((t,x)=>t+cent(x.v),0))/100;l.forEach(x=>x.p=x.v/hv.total*100);return l}
   const m=MODR[eq.length],l=[{...c,p:m[0],obs:''}];
   eq.forEach((a,i)=>{const cp=a.sit==='Cooperado';if(cp)l.push({f:a.f,nome:a.nome,crm:a.crm,coop:true,rec:'Conforme cadastro',p:m[i+1],obs:''});
     else{l[0].p+=m[i+1];l[0].obs+=(l[0].obs?' ':'')+`Inclui ${pct(m[i+1])} do ${a.f}, ${a.nome}, não cooperado: o cirurgião repassa.`}});
@@ -376,9 +433,9 @@ function rateioLinhas(o,cir){
 const RAT={op:()=>({o:R,nome:R.medNome,crm:R.crm}),urg:()=>({o:S.urg,nome:S.med.nome,crm:S.med.crm})};
 function ratTela(w){const x=RAT[w](),o=x.o,p=w==='op'?'op':'u',tem=auxList(o).length;
   document.querySelectorAll(`[data-rat="${w}"] button`).forEach(b=>b.setAttribute('aria-pressed',String(String(!!o.rateio)===b.dataset.v)));
-  const l=rateioLinhas(o,{nome:x.nome,crm:x.crm,rec:recAtual(w==='op'?'op':'n')});
+  const l=rateioLinhas(o,{nome:x.nome,crm:x.crm,rec:recAtual(w==='op'?'op':'n')},honCalc(w==='op'?'op':'n')),livr=l.some(i=>i.v!=null);
   htm($(p+'-rat-p'),!o.rateio?'<p class="hint">Todo o valor vai para você na folha. Se combinou com a equipe, o repasse é por sua conta.</p>':!tem?'<p class="hint">Informe os auxiliares acima para ver a divisão.</p>':
-    `<table class="previa"><caption>Como a folha vai dividir</caption><tbody>${l.map(i=>`<tr><td>${esc(i.f)}<br><span class="small">${esc(i.nome)}${i.obs?'<br>'+esc(i.obs):''}</span></td><td>${pct(i.p)}</td></tr>`).join('')}</tbody></table><p class="hint">Percentual sobre o que o convênio pagar, antes dos descontos de cada um. Quem tem acordo próprio de divisão na cooperativa segue o acordo.</p>`)}
+    `<table class="previa"><caption>Como a folha vai dividir</caption><tbody>${l.map(i=>`<tr><td>${esc(i.f)}<br><span class="small">${esc(i.nome)}${i.obs?'<br>'+esc(i.obs):''}</span></td><td>${i.v!=null?brl(i.v)+'<br>':''}${pct(i.p)}</td></tr>`).join('')}</tbody></table><p class="hint">${livr?'Valores brutos':'Percentual sobre o que o convênio pagar'}, antes dos descontos de cada um. Quem tem acordo próprio de divisão na cooperativa segue o acordo.</p>`)}
 for(const w of ['op','urg'])document.querySelector(`[data-rat="${w}"]`).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;RAT[w]().o.rateio=b.dataset.v==='true';ratTela(w)});
 
 /* ---------- conferência da equipe na cirurgia realizada (todos os convênios) ----------
@@ -406,7 +463,7 @@ for(const w of ['op','urg']){const p=EQP[w].p;
     if('eqmenos' in b.dataset)c.o.menos=c.sm;else $(AUXE[w]).querySelector(`[data-auxpick="${c.vagos[0]}"]`)?.click()});
   document.querySelector(`[data-instr="${w}"]`).addEventListener('click',e=>{const b=e.target.closest('button');if(b)EQP[w].o().instr=b.dataset.v});
   $(p+'-instr-n').addEventListener('input',e=>{EQP[w].o().instrNome=e.target.value})}
-const eqAtual=()=>{recTela('n');if(cur==='op'){eqTela('op');recTela('op');ratTela('op')}else if(S.modo==='urgencia'){eqTela('urg');ratTela('urg')}};
+const eqAtual=()=>{recTela('n');hospTela('n');if(cur==='op'){hospTela('op');eqTela('op');recTela('op');ratTela('op')}else if(S.modo==='urgencia'){eqTela('urg');ratTela('urg')}};
 /* tentou enviar: mostra a pergunta do auxiliar e, se for só isso que falta, leva direto a ela */
 function perguntaAux(w,p,box){EQP[w].o().perg=true;eqTela(w);if(p.length!==1||p[0]!==AUXPERG)return false;box.hidden=true;$(EQP[w].p+'-falta').scrollIntoView({behavior:'smooth',block:'center'});return true}
 
@@ -468,15 +525,15 @@ async function pdfBlob(r){
   const d=new J({unit:'mm',format:'a4'}),M=16,CW=178,H=297,o=r.realizada,urg=r.tipo==='urgencia';let y=M;
   const tc=c=>d.setTextColor(c),fn=(w,s)=>{d.setFont('helvetica',w);d.setFontSize(s)};
   const need=h=>{if(y+h>H-16){d.addPage();y=M+4}};
-  const head=t=>{need(16);y+=5;fn('bold',13);tc('#5C887C');d.text(t,M,y);y+=2;d.setDrawColor('#AFDACE');d.setLineWidth(.4);d.line(M,y,M+CW,y);y+=6};
+  const head=t=>{need(16);y+=5;fn('bold',13);tc('#5C887C');d.text(t,M,y);y+=2;d.setDrawColor('#5C887C');d.setLineWidth(.4);d.line(M,y,M+CW,y);y+=6};
   const row=(l,v)=>{if(v==null||String(v).trim()==='')return;fn('normal',11);const ls=d.splitTextToSize(String(v),CW-40);need(Math.min(ls.length,3)*5+1.5);fn('bold',9);tc('#5C887C');d.text(l,M,y);fn('normal',11);tc('#222222');ls.forEach(t=>{need(5);d.text(t,M+40,y);y+=5});y+=1.5};
   const pl=a=>(a||[]).map(x=>`${x.codigo} ${x.descricao||''}${x.quantidade>1?' ('+x.quantidade+'x)':''}${x.lado&&x.lado!=='Não se aplica'?' – '+x.lado:''}${papelTxt(x)?' – '+papelTxt(x).toLowerCase():''}`).join('\n');
   const lh=56*218/700;if(lg)d.addImage(lg,'JPEG',M,y,56,lh);y+=lh+8;
-  fn('bold',9);tc('#3F6891');d.setCharSpace(.6);d.text('RELATÓRIO CIRÚRGICO · COOPERCOLO',M,y);d.setCharSpace(0);y+=9;
-  fn('bold',20);tc('#FFB94E');d.text(o?(urg?'Cirurgia de urgência realizada':'Cirurgia realizada'):'Pedido de autorização cirúrgica',M,y);y+=7;
+  fn('bold',9);tc('#6B7280');d.setCharSpace(.6);d.text('RELATÓRIO CIRÚRGICO · COOPERCOLO',M,y);d.setCharSpace(0);y+=9;
+  fn('bold',17);tc('#222222');d.text(o?(urg?'Cirurgia de urgência realizada':'Cirurgia realizada'):'Pedido de autorização cirúrgica',M,y);y+=7;
   fn('normal',11);tc('#222222');d.text(d.splitTextToSize(`Protocolo ${r.protocolo||''}${r.criadoEm?' · gerado em '+new Date(r.criadoEm).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):''} · app piloto`,CW),M,y);y+=3;
   head('Médico');row('Nome',r.medico?.nome);row('CRM',r.medico?.crm);row('Recebe por',(o?.recebePor||r.medico?.recebePor)?.nome);
-  head('Paciente');row('Nome',r.paciente?.nome);row('CPF',r.paciente?.cpf);row('Nascimento',fmtD(r.paciente?.nascimento));row('Telefone',r.paciente?.telefone);row('Convênio',r.convenio);row('Cód. prestador',r.codPrestador);row('Carteirinha',r.paciente?.carteirinha||(r.paciente?.carteirinhaFoto?'Foto em anexo':''));
+  head('Paciente');row('Nome',r.paciente?.nome);row('CPF',r.paciente?.cpf);row('Nascimento',fmtD(r.paciente?.nascimento));row('Telefone',r.paciente?.telefone);row('Convênio',r.convenio);row('Cód. prestador',r.codPrestador);row('Carteirinha',r.paciente?.carteirinha||(r.paciente?.carteirinhaFoto?'Foto em anexo':''));{const c=r.paciente?.cartao;if(c)row('No cartão',[c.nome,c.plano&&'Plano: '+c.plano,c.validade&&'Validade: '+c.validade,'Lido da foto e conferido pelo médico'].filter(Boolean).join('\n'))}
   head(urg?'Dados da cirurgia':'Pedido');row('Hospital',r.hospital);if(!urg)row('Data prevista',fmtD(r.dataCirurgia));row('Regime',[r.regime,r.carater].filter(Boolean).join(' · '));
   row('CID',[r.cid&&r.cid.c+' '+r.cid.d,r.cid2&&r.cid2.c+' '+r.cid2.d].filter(Boolean).join('\n'));
   if(!urg){row('Procedimentos',pl(r.procedimentos));row('Técnica',r.robotica?'Robótica':r.tecnica);row('OPME',r.opme)}
@@ -486,11 +543,11 @@ async function pdfBlob(r){
     head('Equipe');
     const rows=[['Cirurgião',r.medico?.nome||'',r.medico?.crm||'','Cooperado'],...auxList(o).map(a=>[a.f,(a.nome||'Sem nome')+(a.cpf?'\nCPF '+a.cpf:''),a.crm||'não informado',a.sit]),...(o.instrumentador?.teve?[['Instrumentador',o.instrumentador.nome,'—','—']]:[])],cw=[30,82,28,38];
     need(14);d.setFillColor('#5C887C');d.rect(M,y-5,CW,7.5,'F');fn('bold',10);tc('#FFFFFF');let x=M+2;['Função','Nome','CRM','Situação'].forEach((h,i)=>{d.text(h,x,y);x+=cw[i]});y+=7.5;
-    rows.forEach((a,i)=>{fn('normal',10.5);const nl=d.splitTextToSize(String(a[1]),cw[1]-3),h=Math.max(7.5,nl.length*5+2.5);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y-5,CW,h,'F')}tc('#222222');let x=M+2;[a[0],nl,a[2],a[3]].forEach((t,j)=>{d.text(t,x,y);x+=cw[j]});y+=h});
+    rows.forEach((a,i)=>{fn('normal',10.5);const nl=d.splitTextToSize(String(a[1]),cw[1]-3),h=Math.max(7.5,nl.length*5+2.5);need(h);if(i%2){d.setFillColor('#F4F6F7');d.rect(M,y-5,CW,h,'F')}tc('#222222');let x=M+2;[a[0],nl,a[2],a[3]].forEach((t,j)=>{d.text(t,x,y);x+=cw[j]});y+=h});
     y+=2;if(o.instrumentador&&!o.instrumentador.teve)row('Instrumentador','Não teve');row('Rateio na folha',rateioTxt(o));row('OPME usado',o.opme);row('Destino',o.destino);
     row('Declaração',o.declaracao?'O médico declara que realizou a cirurgia nesta data, com os procedimentos informados acima.':'');row('Observações',o.obs)}
   const n=d.getNumberOfPages(),hj=new Date().toLocaleDateString('pt-BR');
-  for(let i=1;i<=n;i++){d.setPage(i);d.setFillColor('#D1EAE3');d.rect(0,H-10,210,10,'F');fn('normal',8.5);tc('#3F6891');d.text('Coopercolo · gerado em '+hj+' · app piloto',M,H-4);d.text(`Página ${i} de ${n}`,210-M,H-4,{align:'right'})}
+  for(let i=1;i<=n;i++){d.setPage(i);d.setFillColor('#F4F6F7');d.rect(0,H-10,210,10,'F');fn('normal',8.5);tc('#6B7280');d.text('Coopercolo · gerado em '+hj+' · app piloto',M,H-4);d.text(`Página ${i} de ${n}`,210-M,H-4,{align:'right'})}
   return d.output('blob');
 }
 /* Ficha para a folha: uma por cirurgia realizada. Os nomes dos campos são fixos, para a folha ler sozinha. */
@@ -498,15 +555,15 @@ async function pdfFolha(r){
   const [J,lg]=await Promise.all([loadJs(),loadLogo()]),d=new J({unit:'mm',format:'a4'}),M=16,CW=178,o=r.realizada;let y=M;
   const tc=c=>d.setTextColor(c),fn=(w,s)=>{d.setFont('helvetica',w);d.setFontSize(s)};
   const lh=56*218/700;if(lg)d.addImage(lg,'JPEG',M,y,56,lh);y+=lh+10;
-  fn('bold',20);tc('#FFB94E');d.text('Ficha para a folha',M,y);y+=9;
+  fn('bold',17);tc('#222222');d.text('Ficha para a folha',M,y);y+=9;
   const row=(l,v)=>{const ls=d.splitTextToSize(String(v||'—'),CW-44);fn('bold',9);tc('#5C887C');d.text(l,M,y);fn('normal',11);tc('#222222');d.text(ls,M+44,y);y+=ls.length*5+1.5};
   row('Protocolo',r.protocolo);row('Paciente',r.paciente?.nome);row('CPF do paciente',r.paciente?.cpf);row('Convênio',r.convenio);row('Hospital',o.hospital||r.hospital);row('Data da cirurgia',fmtD(o.data));row('Códigos',(o.procedimentos||[]).map(p=>p.codigo).join(', '));
   row('Cirurgião',`${r.medico?.nome} (CRM ${r.medico?.crm})`);row('Rateio',o.rateio===true?'SIM':'NÃO');y+=4;
-  const cw=[26,58,18,54,20],hd=['Função','Nome','CRM','Recebe por','Parte'];d.setFillColor('#5C887C');d.rect(M,y,CW,8,'F');fn('bold',10);tc('#FFFFFF');let x=M+2;hd.forEach((t,i)=>{d.text(t,x,y+5.4);x+=cw[i]});y+=8;
+  const cw=[26,54,16,52,28],hd=['Função','Nome','CRM','Recebe por','Parte'];d.setFillColor('#5C887C');d.rect(M,y,CW,8,'F');fn('bold',10);tc('#FFFFFF');let x=M+2;hd.forEach((t,i)=>{d.text(t,x,y+5.4);x+=cw[i]});y+=8;
   const l=rateioLinhas(o,{nome:r.medico?.nome,crm:r.medico?.crm,rec:o.recebePor||r.medico?.recebePor});
-  l.forEach((i,n)=>{fn('normal',10);const c=[[i.f],d.splitTextToSize(i.nome,cw[1]-3),[i.crm||'—'],d.splitTextToSize(i.rec,cw[3]-3),[pct(i.p)]],hh=Math.max(...c.map(t=>t.length))*4.8+3.4;if(n%2){d.setFillColor('#D8E8E3');d.rect(M,y,CW,hh,'F')}tc('#222222');let x=M+2;c.forEach((t,k)=>{d.text(t,x,y+5);x+=cw[k]});y+=hh});
-  y+=6;fn('normal',10);tc('#222222');for(const t of [...l.filter(i=>i.obs).map(i=>i.f+': '+i.obs),'Aplicar a parte de cada um sobre o valor recebido do convênio; depois, os descontos de cada um (pessoa física ou jurídica).','Conferir se o médico tem regra própria de divisão: se tiver, vale a regra dele.']){const ls=d.splitTextToSize('• '+t,CW);d.text(ls,M,y);y+=ls.length*4.8+1.5}
-  d.setFillColor('#D1EAE3');d.rect(0,287,210,10,'F');fn('normal',8.5);tc('#3F6891');d.text('Coopercolo · uso interno da folha · não enviar ao convênio',M,293);
+  l.forEach((i,n)=>{fn('normal',10);const c=[[i.f],d.splitTextToSize(i.nome,cw[1]-3),[i.crm||'—'],d.splitTextToSize(i.rec,cw[3]-3),[...(i.v!=null?[brl(i.v)]:[]),pct(i.p)]],hh=Math.max(...c.map(t=>t.length))*4.8+3.4;if(n%2){d.setFillColor('#F4F6F7');d.rect(M,y,CW,hh,'F')}tc('#222222');let x=M+2;c.forEach((t,k)=>{d.text(t,x,y+5);x+=cw[k]});y+=hh});
+  y+=6;fn('normal',10);tc('#222222');for(const t of [...l.filter(i=>i.obs).map(i=>i.f+': '+i.obs),o.honorarios?.total?`Valor definido pelo médico: ${brl(o.honorarios.total)}. Os valores acima são brutos. Se o valor recebido for outro, aplicar os percentuais; depois, os descontos de cada um (pessoa física ou jurídica).`:'Aplicar a parte de cada um sobre o valor recebido do convênio; depois, os descontos de cada um (pessoa física ou jurídica).','Conferir se o médico tem regra própria de divisão: se tiver, vale a regra dele.']){const ls=d.splitTextToSize('• '+t,CW);d.text(ls,M,y);y+=ls.length*4.8+1.5}
+  d.setFillColor('#F4F6F7');d.rect(0,287,210,10,'F');fn('normal',8.5);tc('#6B7280');d.text('Coopercolo · uso interno da folha · não enviar ao convênio',M,293);
   return d.output('blob')}
 async function pdfAut(r){
   const [J,lg]=await Promise.all([loadJs(),loadLogo()]);
@@ -515,9 +572,9 @@ async function pdfAut(r){
   const need=h=>{if(y+h>H-18){d.addPage();y=20}};
   const par=t=>{fn('normal',11);tc('#222222');const ls=d.splitTextToSize(t,CW);need(Math.min(ls.length,3)*5.4+2);ls.forEach(l=>{need(5.4);d.text(l,M,y);y+=5.4});y+=3};
   const lh=50*218/700;if(lg)d.addImage(lg,'JPEG',M,y,50,lh);
-  fn('bold',8);tc('#3F6891');d.text(ehPartic(r.convenio)?'RELATÓRIO MÉDICO':'RELATÓRIO MÉDICO E SOLICITAÇÃO DE AUTORIZAÇÃO',M+CW,y+lh-2,{align:'right'});
-  y+=lh+3;d.setDrawColor('#D1EAE3');d.setLineWidth(.6);d.line(M,y,M+CW,y);y+=11;
-  fn('bold',20);tc('#FFB94E');d.text('Relatório médico',M,y);y+=9;
+  fn('bold',8);tc('#6B7280');d.text(ehPartic(r.convenio)?'RELATÓRIO MÉDICO':'RELATÓRIO MÉDICO E SOLICITAÇÃO DE AUTORIZAÇÃO',M+CW,y+lh-2,{align:'right'});
+  y+=lh+3;d.setDrawColor('#5C887C');d.setLineWidth(.6);d.line(M,y,M+CW,y);y+=11;
+  fn('bold',17);tc('#222222');d.text('Relatório médico',M,y);y+=9;
   const pac=r.paciente||{},procs=(urgR&&o?.procedimentos?.length?o.procedimentos:r.procedimentos)||[];
   const pt=ehPartic(r.convenio),rb=ehReemb(r.convenio),cv=String(r.convenio||'').replace(/^Reembolso \((.*)\)$/,'$1');
   par(pt?`Ao ${r.hospital||''}. Atendimento particular.`:`Ao convênio ${cv} — setor de autorizações, por intermédio do ${r.hospital||''}.`);
@@ -526,9 +583,9 @@ async function pdfAut(r){
   if(urgR&&o)par(`Diante disso, realizei em caráter de URGÊNCIA, em ${fmtD(o.data)}, no ${r.hospital||''}, tratamento cirúrgico${tec(o)}, ${pt?'com os':'e solicito autorização dos'} procedimentos abaixo, da tabela CBHPM.`);
   else par(`Diante disso, indico tratamento cirúrgico${tec(r)}${pt?'':' e solicito autorização'}, em caráter ${r.carater==='Urgência'?'de URGÊNCIA':'eletivo'}, ${pt?'a ser realizado':'para a realização da cirurgia'} no ${r.hospital||''}, em regime de ${minus(r.regime)}${r.dataCirurgia?', com data prevista para '+fmtD(r.dataCirurgia):''}, ${pt?'com os':'dos'} procedimentos abaixo, da tabela CBHPM.`);
   if(r.grauEndometriose)par('Endometriose: '+minus(r.grauEndometriose.replace(/ \(pacote.*/,''))+'.');
-  y+=1;fn('bold',8);tc('#3F6891');d.setCharSpace(.5);d.text(pt?'PROCEDIMENTOS (CBHPM)':'PROCEDIMENTOS SOLICITADOS (CBHPM)',M,y);d.setCharSpace(0);y+=3;
+  y+=1;fn('bold',8);tc('#6B7280');d.setCharSpace(.5);d.text(pt?'PROCEDIMENTOS (CBHPM)':'PROCEDIMENTOS SOLICITADOS (CBHPM)',M,y);d.setCharSpace(0);y+=3;
   const cw=[27,82,22,29,14];need(9);d.setFillColor('#5C887C');d.rect(M,y,CW,7.5,'F');fn('bold',9.5);tc('#FFFFFF');let x=M+2;['Código','Procedimento','Lado','Via','Qtd.'].forEach((h,i)=>{d.text(h,x,y+5);x+=cw[i]});y+=7.5;
-  procs.forEach((p,i)=>{fn('normal',10);const nl=d.splitTextToSize(String(p.descricao||''),cw[1]-3),h=Math.max(7,nl.length*4.6+2.6);need(h);if(i%2){d.setFillColor('#D8E8E3');d.rect(M,y,CW,h,'F')}tc('#222222');let x=M+2;[codF(p.codigo),nl,p.lado&&p.lado!=='Não se aplica'?p.lado:'—',papelTxt(p)||'—',String(p.quantidade||1)].forEach((t,j)=>{d.text(t,x,y+4.8);x+=cw[j]});y+=h});
+  procs.forEach((p,i)=>{fn('normal',10);const nl=d.splitTextToSize(String(p.descricao||''),cw[1]-3),h=Math.max(7,nl.length*4.6+2.6);need(h);if(i%2){d.setFillColor('#F4F6F7');d.rect(M,y,CW,h,'F')}tc('#222222');let x=M+2;[codF(p.codigo),nl,p.lado&&p.lado!=='Não se aplica'?p.lado:'—',papelTxt(p)||'—',String(p.quantidade||1)].forEach((t,j)=>{d.text(t,x,y+4.8);x+=cw[j]});y+=h});
   y+=6;
   const om=(o&&urgR?o.opme:r.opme)||'Não';if(om!=='Não')par(`Materiais (OPME) solicitados: ${om}.`);
   if(o){const eq=auxList(o);if(eq.length)par('Equipe cirúrgica: Cirurgião: '+(r.medico?.nome||'')+'; '+eq.map(a=>a.f+': '+(a.nome||'sem nome')+(a.crm?' (CRM '+a.crm+')':'')).join('; ')+(o.instrumentador?.teve?'; Instrumentador: '+o.instrumentador.nome:'')+'.')}
@@ -540,7 +597,7 @@ async function pdfAut(r){
   fn('bold',11);tc('#222222');d.text(`${r.medico?.nome||''} — CRM-BA ${r.medico?.crm||''}`,105,y,{align:'center'});y+=5;
   fn('normal',9);tc('#5C887C');d.text('Cirurgião(ã) responsável',105,y,{align:'center'});
   const n=d.getNumberOfPages();
-  for(let i=1;i<=n;i++){d.setPage(i);d.setFillColor('#D1EAE3');d.rect(0,H-10,210,10,'F');fn('normal',8.5);tc('#3F6891');d.text('Coopercolo · CNPJ 15.315.871/0001-71 · protocolo '+(r.protocolo||''),M,H-4);d.text(`Página ${i} de ${n}`,210-M,H-4,{align:'right'})}
+  for(let i=1;i<=n;i++){d.setPage(i);d.setFillColor('#F4F6F7');d.rect(0,H-10,210,10,'F');fn('normal',8.5);tc('#6B7280');d.text('Coopercolo · CNPJ 15.315.871/0001-71 · protocolo '+(r.protocolo||''),M,H-4);d.text(`Página ${i} de ${n}`,210-M,H-4,{align:'right'})}
   return d.output('blob');
 }
 
@@ -634,8 +691,8 @@ function problems(){
   if(!cpfOk(cpf)&&!(u&&!cpf&&NAO.n.cpf))p.push('CPF válido do paciente');
   if(!telOk(S.pac.tel)&&!(u&&!telDig(S.pac.tel)&&NAO.n.tel))p.push('Telefone do paciente, com DDD');
   if(!S.conv)p.push('Convênio');
-  p.push(...docFaltaErro('n'));
-  if(!S.hosp)p.push('Hospital');
+  p.push(...docFaltaErro('n'),...leFalta('n'));
+  if(!S.hosp)p.push('Hospital');else if(hospPend('n'))p.push(HOSPF);
   if(!S.cid)p.push('CID principal');
   if(!S.procs.some(x=>x.cod))p.push('Pelo menos um procedimento');
   if(S.procs.some(x=>x.livre&&!x.desc.trim()))p.push('Descrição do procedimento com código digitado');
@@ -661,7 +718,7 @@ $('f').addEventListener('submit',async e=>{
     const now=new Date(),prot=protocolo(now),sp=saiProcs('procs'),u9=S.modo==='urgencia';
     const doc={protocolo:prot,criadoEm:now.toISOString(),versao:VERSAO,
       medico:{nome:S.med.nome.trim(),crm:S.med.crm.trim(),...recSai('n')},
-      paciente:{nome:S.pac.nome.trim(),cpf:S.pac.cpf,nascimento:S.pac.nasc,telefone:S.pac.tel,carteirinha:S.pac.cart.trim(),...(D.n.cart?.length&&docAtivo('n','cart')?{carteirinhaFoto:true}:{})},
+      paciente:{nome:S.pac.nome.trim(),cpf:S.pac.cpf,nascimento:S.pac.nasc,telefone:S.pac.tel,carteirinha:S.pac.cart.trim(),...(D.n.cart?.length&&docAtivo('n','cart')?{carteirinhaFoto:true}:{}),...cartSai(S.pac.cartao,S.pac.cart)},
       convenio:ehCassi()?S.cassi:/^reembolso/.test(norm(S.conv))?`Reembolso (${S.plano.trim()})`:S.conv,codPrestador:String(S.prest||'').trim(),hospital:S.hosp,dataCirurgia:S.data,regime:S.regime,carater:S.carater,cid:S.cid,cid2:S.cid2||null,
       ...sp,robotica:!!S.robotica,...(ehEndo()?{grauEndometriose:S.grauEndo}:{}),...honSai('n'),...(livre(S.conv)&&!u9?{equipePrevista:auxOut(S.eq)}:{}),
       opme:S.opme==='Sim'?(S.opmeDesc.trim()||'Sim, sem descrição'):'Não',
@@ -699,7 +756,7 @@ function fillOp(){
   $('p-opcid').innerHTML=cidT(R.cid)||'<em>Busque pelo código ou pelo nome da doença</em>';$('p-opcid2').innerHTML=cidT(R.cid2)||'<em>Opcional</em>';$('op-cid2-x').hidden=!R.cid2;
   $('op-proc-q').hidden=R.direto;$('op-proc-ped').innerHTML=R.pedProcs.map(p=>`<li><strong>${esc(p.cod)}</strong> ${esc(p.desc)}${p.qtd>1?' ('+esc(p.qtd)+'x)':''}${p.lado&&p.lado!=='Não se aplica'?' – '+esc(p.lado):''}</li>`).join('');
   $('op-proc-ed').hidden=!R.direto&&R.procOk!=='Mudou'&&!(R.procOk&&faltaProc('op-procs').length);docTela('op');
-  renderProcs('op-procs');renderAux('op');eqTela('op');recTela('op');ratTela('op');honTela('op',true);
+  renderProcs('op-procs');renderAux('op');eqTela('op');recTela('op');hospTela('op');ratTela('op');honTela('op',true);
 }
 const rv=e=>{const k=e.target.dataset?.r;if(k)R[k]=e.target.type==='checkbox'?e.target.checked:e.target.value};
 document.addEventListener('input',rv);document.addEventListener('change',rv);
@@ -714,12 +771,13 @@ $('p-opcid').onclick=()=>openSheet('cid',v=>{R.cid=v;fillOp()});
 $('p-opcid2').onclick=()=>openSheet('cid2',v=>{R.cid2=v;fillOp()});
 $('op-cid2-x').onclick=()=>{R.cid2=null;fillOp()};
 const mapProc=p=>({cod:p.codigo,desc:p.descricao,qtd:p.quantidade||1,lado:p.lado||'Não se aplica',livre:!!p.digitado,princ:p.papel==='Principal',via:p.via||''});
+const cartSai=(c,num)=>c?.lida&&soDig(num)===c.num?{cartao:{nome:c.nome,plano:c.plano,validade:c.validade,lidaDaFoto:true}}:{};
 const honDe=h=>h?{...novoHon(),valor:brl(h.valor).slice(3),base:h.base,instr:h.instrumentador!==false}:novoHon();
 function openOp(x){
   const r=x.r,o=r.realizada||{};
   const pc=r.paciente||{},guardado=!!r.enviadoEm||!!anexosMem[r.protocolo]?.length;
   const rq=o.recebePor||r.medico?.recebePor;
-  R={crm:r.medico?.crm||'',medNome:r.medico?.nome||'',rec:rq&&!recIgual(rq,recPadrao(r.medico?.crm))?rq:null,recPerg:null,direto:r.tipo==='urgencia'||!!r.semPedido,cid:o.cid||r.cid||null,cid2:(o.cid?o.cid2:r.cid2)||null,pedCid:r.cid||null,pedCid2:r.cid2||null,cidOk:o.cid?(o.cidMudou?'Mudou':'Confirmo'):'',
+  R={pedHosp:r.hospital||'',hospOk:o.hospital||'',crm:r.medico?.crm||'',medNome:r.medico?.nome||'',rec:rq&&!recIgual(rq,recPadrao(r.medico?.crm))?rq:null,recPerg:null,direto:r.tipo==='urgencia'||!!r.semPedido,cid:o.cid||r.cid||null,cid2:(o.cid?o.cid2:r.cid2)||null,pedCid:r.cid||null,pedCid2:r.cid2||null,cidOk:o.cid?(o.cidMudou?'Mudou':'Confirmo'):'',
     pedProcs:(r.procedimentos||[]).map(mapProc),pedPrinc:!!r.principalEscolhido,procOk:o.codigosNovos?(o.procMudou?'Mudou':'Confirmo'):'',
     semCart:!pc.carteirinha&&!(pc.carteirinhaFoto&&guardado),semCpf:!pc.cpf,semTel:!telOk(pc.telefone),cpf:pc.cpf||'',
     jaDocs:guardado?Object.fromEntries(Object.entries(o.docs||{}).filter(([,v])=>v==='enviado')):{},tel:r.paciente?.telefone||'',cart:r.paciente?.carteirinha||'',instr:o.instrumentador?(o.instrumentador.teve?'Sim':'Não'):'',instrNome:o.instrumentador?.nome||'',menos:'',perg:false,prot:r.protocolo,paciente:r.paciente?.nome||'',convenio:r.convenio||'',hospital:o.hospital||r.hospital||'',
@@ -744,11 +802,11 @@ function opProblems(){
   if(!telOk(R.tel)&&!(!telDig(R.tel)&&NAO.op.tel))p.push('Telefone do paciente, com DDD');
   if(!R.data)p.push('Data em que a cirurgia foi realizada');else if(R.data>hoje())p.push('Data da cirurgia: não pode ser depois de hoje');
   if(!recAtual('op'))p.push('Se você recebe como pessoa física ou por qual empresa');
-  if(!R.hospital)p.push('Hospital onde a cirurgia foi realizada');
+  if(!R.hospital)p.push('Hospital onde a cirurgia foi realizada');else if(hospPend('op'))p.push(HOSPF);
   if(!R.direto&&!R.cidOk)p.push('Se confirma ou muda o CID');
   if(!R.cid)p.push('CID principal');
   if(!R.direto&&!R.procOk)p.push('Se confirma ou muda os procedimentos');
-  p.push(...docFaltaErro('op'));
+  p.push(...docFaltaErro('op'),...leFalta('op'));
   if(!n)p.push('Pelo menos um procedimento realizado');
   if(R.procs.some(x=>x.livre&&!String(x.desc).trim()))p.push('Descrição do procedimento com código digitado');
   if(R.direto||R.procOk)p.push(...faltaProc('op-procs'));
@@ -772,7 +830,7 @@ $('fo').addEventListener('submit',async e=>{
       robotica:!!R.robotica,...auxOut(R),...eqSai('op'),...honSai('op'),rateio:!!R.rateio,
       opme:R.opme==='Sim'?(R.opmeDesc.trim()||'Sim, sem descrição'):'Não',destino:R.destino,declaracao:true,obs:R.obs.trim(),...recSai('op'),registradoEm:em};
     const naoFoi=x.r.enviadoEm?[]:anexosMem[R.prot]||[],novos=[...await docArquivos('op',R.prot,$('op-prog')),...await prepArquivos(opFiles,$('op-prog'))];
-    x.r.realizada=realizada;x.r.paciente={...x.r.paciente,cpf:R.cpf,telefone:R.tel,carteirinha:R.cart.trim(),...(foto?{carteirinhaFoto:true}:{})};
+    x.r.realizada=realizada;x.r.paciente={...x.r.paciente,cpf:R.cpf,telefone:R.tel,carteirinha:R.cart.trim(),...(foto?{carteirinhaFoto:true}:{}),...cartSai(R.cartao,R.cart)};
     if(R.direto)Object.assign(x.r,{hospital:R.hospital,cid:R.cid,cid2:R.cid2,dataCirurgia:R.data,procedimentos:realizada.procedimentos});
    x.r.status='Cirurgia realizada';delete x.r.enviadoEm;delete x.r.nuvem;delete x.r.autoFalhou;save();
     anexosMem[R.prot]=[...naoFoi,...novos];docLimpa('op');
