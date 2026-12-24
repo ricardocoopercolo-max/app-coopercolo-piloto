@@ -104,7 +104,7 @@ nav.tabs button[aria-current=page]{color:var(--ink);border-top-color:var(--acc);
 .done h2{font-size:30px;margin-bottom:8px}
 .done .prot{font:800 28px/1.2 Barlow,sans-serif;color:var(--grn);margin:12px 0}
 .small{font-size:13px;color:var(--mut)}
-.aux{margin-bottom:10px}
+.aux{margin-bottom:10px}.sug{margin-top:8px;padding-right:12px}.sug::after{display:none}.chk[hidden]{display:none}section.blk[hidden],[data-doc][hidden]{display:none}[data-doc]{margin-top:14px}[data-doc]>label:first-child{margin-top:0}#sheet .small{color:var(--mut)}
 .lnk{background:none;border:0;text-decoration:underline;cursor:pointer;min-height:44px;padding:0 8px}
 .lrow{display:block;width:100%;text-align:start;background:none;border:0;border-bottom:1px solid var(--line);padding:12px 0}
 .top2{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
@@ -166,7 +166,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <div class="box bad" id="errs" hidden></div>
 
 <section class="blk" id="s-modo"><h2><span></span>O que você vai enviar</h2>
-<div class="seg" data-seg="modo"><button type="button" data-v="pedido">Pedido de autorização</button><button type="button" data-v="urgencia">Cirurgia de urgência já realizada</button></div>
+<div class="seg" data-seg="modo"><button type="button" data-v="pedido">Pedido de autorização</button><button type="button" data-v="busca">Cirurgia realizada</button><button type="button" data-v="urgencia">Urgência já realizada</button></div>
 <p class="hint" id="modo-hint"></p>
 </section>
 
@@ -180,23 +180,26 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <section class="blk" id="s-med"><h2><span></span>Médico</h2>
 <div class="row">
 <div><label for="med-crm">CRM <b>*</b></label><input id="med-crm" data-k="med.crm" inputmode="numeric" placeholder="Digite o CRM"></div>
-<div><label for="med-nome">Seu nome <b>*</b></label><input id="med-nome" data-k="med.nome" autocomplete="name"></div>
+<div><label for="med-nome">Seu nome <b>*</b></label><input id="med-nome" data-k="med.nome" autocomplete="off"></div>
 </div>
-<p class="hint" id="crm-hint">Digite o CRM e o nome aparece sozinho. Fica guardado neste celular para os próximos relatórios.</p>
+<div id="med-sug"></div>
+<p class="hint" id="crm-hint">Digite o CRM ou o seu nome e escolha na lista. Fica guardado neste celular para os próximos relatórios.</p>
+<label>Recebe por (grupo) <b>*</b></label><button type="button" class="pick" id="p-rec-n"></button><div id="rec-q-n" aria-live="polite"></div>
 </section>
 
 <section class="blk" id="s-pac"><h2><span></span>Paciente</h2>
 <label for="pac-nome">Nome completo <b>*</b></label><input id="pac-nome" data-k="pac.nome" autocomplete="off">
 <div class="row">
-<div><label for="pac-cpf">CPF <b>*</b></label><input id="pac-cpf" data-k="pac.cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><p class="err" id="cpf-err" hidden>CPF inválido. Confira os números.</p></div>
+<div><label for="pac-cpf">CPF <b>*</b></label><input id="pac-cpf" data-k="pac.cpf" inputmode="numeric" placeholder="000.000.000-00" maxlength="14"><p class="err" id="cpf-err" hidden>CPF inválido. Confira os números.</p><label class="chk"><input type="checkbox" id="n-nao-cpf"><span>Não tenho agora</span></label></div>
 <div><label for="pac-nasc">Data de nascimento</label><input id="pac-nasc" data-k="pac.nasc" type="date"></div>
 </div>
 <div class="row">
-<div><label for="pac-tel">Telefone</label><input id="pac-tel" data-k="pac.tel" inputmode="tel" placeholder="(71) 9 0000-0000"></div>
+<div><label for="pac-tel">Telefone com DDD <b>*</b></label><input id="pac-tel" data-k="pac.tel" inputmode="tel" placeholder="(71) 90000-0000"><label class="chk"><input type="checkbox" id="n-nao-tel"><span>Não tenho agora</span></label></div>
 <div><label for="pac-cart">Nº da carteirinha</label><input id="pac-cart" data-k="pac.cart" inputmode="numeric"></div>
 </div>
 <label>Convênio <b>*</b></label>
 <button type="button" class="pick" id="p-conv" data-pick="conv"><em>Toque para escolher o convênio</em></button>
+<div data-doc="n:cart" hidden></div>
 <div id="cassi-wrap" hidden><label>Qual é o plano? <b>*</b></label><div class="seg" data-seg="cassi"><button type="button" data-v="Cassi">Cassi</button><button type="button" data-v="Cassi Vida">Cassi Vida</button></div></div>
 <div id="plano-wrap" hidden><label for="plano">Qual é o convênio do paciente? <b>*</b></label><input id="plano" data-k="plano" placeholder="Ex.: Porto Seguro"></div>
 <div id="prest-wrap" hidden><label for="prest">Código do prestador (Coopercolo neste convênio)</label><input id="prest" data-k="prest"><p class="hint">Preenchido pelo Manual Fature Certo. Sai no relatório médico, ao lado de “honorários cobrados via Coopercolo”, para o hospital colocar na guia de solicitação.</p></div>
@@ -215,18 +218,22 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 
 <section class="blk" id="s-urg" hidden><h2><span></span>Realização da cirurgia</h2>
 <div class="row">
-<div><label for="u-data">Data da cirurgia <b>*</b></label><input id="u-data" data-k="urg.data" type="date"></div>
+<div><label for="u-data">Dia em que operou <b>*</b></label><input id="u-data" data-k="urg.data" type="date"></div>
 <div><label for="u-ini">Início</label><input id="u-ini" data-k="urg.inicio" type="time"></div>
 <div><label for="u-fim">Término</label><input id="u-fim" data-k="urg.fim" type="time"></div>
 </div>
 <h3 style="font-size:18px;margin:18px 0 0">Equipe</h3>
 <p class="hint">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
 <div id="u-aux"></div>
-<label class="chk"><input type="checkbox" id="u-rat" data-k="urg.rateio"><span>Ratear os honorários na folha entre os componentes da equipe</span></label>
-<p class="hint">Marque se quiser que a cooperativa divida o valor entre quem operou com você.</p>
+<p class="hint" id="u-prev"></p>
+<div id="u-falta" aria-live="polite"></div>
+<label>Teve instrumentador? <b>*</b></label><div class="seg" data-instr="urg"><button type="button" data-v="Sim">Sim</button><button type="button" data-v="Não">Não</button></div>
+<div id="u-instr-w" hidden><label for="u-instr-n">Nome do instrumentador <b>*</b></label><input id="u-instr-n" autocomplete="off"></div>
+<label>Como dividir os honorários na folha?</label><div class="seg" data-rat="urg"><button type="button" data-v="false">Eu recebo tudo</button><button type="button" data-v="true">Ratear com os auxiliares</button></div><div id="u-rat-p" aria-live="polite"></div>
+<div id="n-guias" hidden><h3 style="font-size:18px;margin:18px 0 0">Guias</h3><div data-doc="n:hon"></div><div data-doc="n:int"></div></div>
 <label for="u-dest">Destino do paciente</label>
 <select id="u-dest" data-k="urg.destino"><option>Enfermaria / apartamento</option><option>UTI</option><option>Alta no mesmo dia</option><option>Outro</option></select>
-<label class="chk"><input type="checkbox" id="u-decl" data-k="urg.declaro"><span>Declaro que realizei esta cirurgia de urgência na data informada, com os procedimentos deste relatório. <b>*</b></span></label>
+<label class="chk"><input type="checkbox" id="u-decl" data-k="urg.declaro"><span>Declaro que realizei esta cirurgia na data informada, com os procedimentos deste relatório. <b>*</b></span></label>
 <p class="hint">A descrição cirúrgica é sigilosa e não entra neste relatório.</p>
 </section>
 
@@ -321,7 +328,7 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 
 <!-- ============ MEUS ENVIOS ============ -->
 <div class="view" id="v-meus" hidden>
-<div class="toolbar"><input id="q-meus" type="search" placeholder="Buscar por paciente, convênio ou protocolo"></div>
+<div class="toolbar"><input id="q-meus" type="search" placeholder="Buscar por nome ou CPF do paciente"></div>
 <div id="meus-list"></div>
 <details class="card" style="margin-top:28px"><summary>Sobre esta versão de teste</summary>
 <p class="small">Esta é a versão de teste do app da Coopercolo. <span data-sem>Os relatórios ficam guardados só neste aparelho, neste navegador. A cooperativa recebe o que você enviar por e-mail.</span><span data-com hidden>Os relatórios ficam guardados só neste aparelho, neste navegador. Com o seu login, a cooperativa recebe o e-mail automaticamente. Só os seus modelos ficam na sua conta.</span></p>
@@ -338,9 +345,18 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <div class="box" id="op-resumo"></div>
 <div class="box bad" id="op-errs" hidden></div>
 
-<section class="blk"><h2><span></span>Quando foi</h2>
+<section class="blk" id="op-pac" hidden><h2><span></span>Dados do paciente que faltam</h2>
+<p class="hint" style="margin:0">A cooperativa precisa deles para faturar.</p>
+<div id="op-cpf-w"><label for="op-cpf">CPF <b>*</b></label><input id="op-cpf" data-r="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"><label class="chk"><input type="checkbox" id="op-nao-cpf"><span>Não tenho agora</span></label></div>
+<div id="op-tel-w"><label for="op-tel">Telefone com DDD <b>*</b></label><input id="op-tel" data-r="tel" inputmode="tel" placeholder="(71) 90000-0000"><label class="chk"><input type="checkbox" id="op-nao-tel"><span>Não tenho agora</span></label></div>
+<div id="op-cart-w"><label for="op-cart">Nº da carteirinha</label><input id="op-cart" data-r="cart" inputmode="numeric"><div data-doc="op:cart"></div></div>
+</section>
+
+<section class="blk"><h2><span></span>Onde e quando foi</h2>
+<label>Hospital onde operou <b>*</b></label><button type="button" class="pick" id="p-ophosp"></button>
+<p class="hint">Vem do pedido. Se operou em outro, toque para trocar.</p>
 <div class="row">
-<div><label for="op-data">Data da cirurgia <b>*</b></label><input id="op-data" data-r="data" type="date"></div>
+<div><label for="op-data">Dia em que operou <b>*</b></label><input id="op-data" data-r="data" type="date"></div>
 <div><label for="op-ini">Início</label><input id="op-ini" data-r="inicio" type="time"></div>
 <div><label for="op-fim">Término</label><input id="op-fim" data-r="fim" type="time"></div>
 </div>
@@ -349,18 +365,31 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <div class="seg" data-rseg="carater"><button type="button" data-v="Eletiva">Eletiva</button><button type="button" data-v="Urgência">Urgência</button></div>
 </section>
 
+<section class="blk"><h2><span></span>Diagnóstico (CID-10)</h2>
+<div id="op-cid-q"><p class="small" style="margin:0">No pedido:</p><p id="op-cid-ped" style="margin:4px 0 12px"></p>
+<div class="seg" data-rseg="cidOk"><button type="button" data-v="Confirmo">Confirmo</button><button type="button" data-v="Mudou">Quero mudar</button></div></div>
+<div id="op-cid-ed"><label>CID principal <b>*</b></label><button type="button" class="pick" id="p-opcid"></button>
+<label>CID secundário</label><button type="button" class="pick" id="p-opcid2"></button><button type="button" class="lnk" id="op-cid2-x">Tirar o CID secundário</button></div>
+</section>
+
 <section class="blk"><h2><span></span>Procedimentos realizados</h2>
-<p class="hint" style="margin:0 0 12px">Já vêm do pedido. Remova o que não foi feito e acrescente o que foi feito a mais.</p>
-<div id="op-procs"></div>
-<button type="button" class="btn ghost" id="op-add-proc">+ Adicionar procedimento</button>
+<div id="op-proc-q"><p class="small" style="margin:0">No pedido:</p><ul id="op-proc-ped" style="margin:4px 0 12px;padding-inline-start:18px"></ul>
+<div class="seg" data-rseg="procOk"><button type="button" data-v="Confirmo">Confirmo, foi isso</button><button type="button" data-v="Mudou">Mudar ou acrescentar</button></div></div>
+<div id="op-proc-ed" style="margin-top:14px"><div id="op-procs"></div>
+<button type="button" class="btn ghost" id="op-add-proc">+ Adicionar procedimento</button></div>
+<div data-doc="op:just" hidden></div>
 <label class="chk"><input type="checkbox" id="op-robo" data-r="robotica"><span>Cirurgia robótica</span></label>
 </section>
 
 <section class="blk"><h2><span></span>Equipe</h2>
 <p class="hint" style="margin:0">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
 <div id="op-aux"></div>
-<label class="chk"><input type="checkbox" id="op-rat" data-r="rateio"><span>Ratear os honorários na folha entre os componentes da equipe</span></label>
-<p class="hint">Marque se quiser que a cooperativa divida o valor entre quem operou com você.</p>
+<p class="hint" id="op-prev"></p>
+<div id="op-falta" aria-live="polite"></div>
+<label>Teve instrumentador? <b>*</b></label><div class="seg" data-instr="op"><button type="button" data-v="Sim">Sim</button><button type="button" data-v="Não">Não</button></div>
+<div id="op-instr-w" hidden><label for="op-instr-n">Nome do instrumentador <b>*</b></label><input id="op-instr-n" autocomplete="off"></div>
+<label>Como dividir os honorários na folha?</label><div class="seg" data-rat="op"><button type="button" data-v="false">Eu recebo tudo</button><button type="button" data-v="true">Ratear com os auxiliares</button></div><div id="op-rat-p" aria-live="polite"></div>
+<label>Recebe por (grupo) <b>*</b></label><button type="button" class="pick" id="p-rec-op"></button><div id="rec-q-op" aria-live="polite"></div>
 </section>
 
 <section class="blk" id="o-hon" hidden><h2><span></span>Honorários</h2>
@@ -375,6 +404,10 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <label class="chk"><input type="checkbox" id="o-instr"><span>Tem instrumentador (10%)</span></label>
 <div id="o-previa" aria-live="polite"></div>
 <div id="o-okw" hidden><label class="chk"><input type="checkbox" id="o-ok"><span>Aprovo estes valores <b>*</b></span></label></div>
+</section>
+
+<section class="blk" id="op-guias" hidden><h2><span></span>Guias</h2>
+<div data-doc="op:hon"></div><div data-doc="op:int"></div>
 </section>
 
 <section class="blk"><h2><span></span>OPME utilizado</h2>
@@ -423,6 +456,6 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 </div>
 
 <script src="nuvem.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="app.js?v=11"></script>
 </body>
 </html>
