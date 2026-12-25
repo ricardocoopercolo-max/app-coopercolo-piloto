@@ -209,7 +209,6 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <label>Hospital <b>*</b></label>
 <button type="button" class="pick" id="p-hosp" data-pick="hosp"><em>Toque para escolher o hospital</em></button><div id="hosp-av-n" aria-live="polite"></div>
 <div class="row">
-<div id="cir-data-wrap"><label for="cir-data">Data prevista</label><input id="cir-data" data-k="data" type="date"></div>
 <div><label for="cir-regime">Regime</label><select id="cir-regime" data-k="regime"><option>Internação</option><option>Ambulatorial</option><option>Day clinic</option></select></div>
 </div>
 <div id="carater-wrap"><label>Caráter</label>
@@ -219,9 +218,8 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <section class="blk" id="s-urg" hidden><h2><span></span>Realização da cirurgia</h2>
 <div class="row">
 <div><label for="u-data">Dia em que operou <b>*</b></label><input id="u-data" data-k="urg.data" type="date"></div>
-<div><label for="u-ini">Início</label><input id="u-ini" data-k="urg.inicio" type="time"></div>
-<div><label for="u-fim">Término</label><input id="u-fim" data-k="urg.fim" type="time"></div>
 </div>
+<div id="u-noite" hidden><label>Operou entre 19h e 7h? <b>*</b></label><div class="seg" data-seg="noite"><button type="button" data-v="Não">Não</button><button type="button" data-v="Sim">Sim</button></div></div>
 <h3 style="font-size:18px;margin:18px 0 0">Equipe</h3>
 <p class="hint">Toque e digite parte do nome ou do CRM. Quem não é cooperado pode ser digitado à mão.</p>
 <div id="u-aux"></div>
@@ -357,12 +355,10 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 <p class="hint">Vem do pedido. Se operou em outro, toque para trocar.</p>
 <div class="row">
 <div><label for="op-data">Dia em que operou <b>*</b></label><input id="op-data" data-r="data" type="date"></div>
-<div><label for="op-ini">Início</label><input id="op-ini" data-r="inicio" type="time"></div>
-<div><label for="op-fim">Término</label><input id="op-fim" data-r="fim" type="time"></div>
 </div>
-<p class="hint">O horário conta para o adicional de urgência à noite, nos fins de semana e nos feriados.</p>
 <label>Caráter</label>
 <div class="seg" data-rseg="carater"><button type="button" data-v="Eletiva">Eletiva</button><button type="button" data-v="Urgência">Urgência</button></div>
+<div id="op-noite" hidden><label>Operou entre 19h e 7h? <b>*</b></label><div class="seg" data-rseg="noite"><button type="button" data-v="Não">Não</button><button type="button" data-v="Sim">Sim</button></div></div>
 </section>
 
 <section class="blk"><h2><span></span>Diagnóstico (CID-10)</h2>
@@ -457,6 +453,6 @@ nav.tabs{border-top:2px solid #3F6891}nav.tabs button[aria-current=page]{color:#
 
 <script src="nuvem.js?v=9"></script>
 <script src="leitor.js?v=1"></script>
-<script src="app.js?v=13"></script>
+<script src="app.js?v=14"></script>
 </body>
 </html>
